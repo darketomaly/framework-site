@@ -34,16 +34,16 @@ export const resolveSafeReturnTo = (
 		return "/";
 	}
 
+	if (parsedUrl.origin === requestUrl.origin) {
+		return `${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`;
+	}
+
 	if (!isTrustedHostname(parsedUrl.hostname, baseDomain)) {
 		return "/";
 	}
 
 	if (!isTrustedProtocol(parsedUrl.protocol, parsedUrl.hostname)) {
 		return "/";
-	}
-
-	if (parsedUrl.origin === requestUrl.origin) {
-		return `${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`;
 	}
 
 	return parsedUrl.toString();
