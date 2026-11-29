@@ -14,6 +14,10 @@ body {
 	overflow-y: auto;
 }
 
+body.no-page-overflow:not(.tool-page) {
+	overflow-y: hidden;
+}
+
 body.tool-page {
 	overflow: hidden;
 }

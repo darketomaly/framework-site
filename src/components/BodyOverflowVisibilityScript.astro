@@ -1,0 +1,43 @@
+<script>
+	const updateBodyOverflowVisibility = () => {
+		const body = document.body;
+		if (!body) return;
+
+		if (body.classList.contains("tool-page")) {
+			body.classList.remove("no-page-overflow");
+			return;
+		}
+
+		const hasVerticalOverflow = document.documentElement.scrollHeight > window.innerHeight + 1;
+		body.classList.toggle("no-page-overflow", !hasVerticalOverflow);
+	};
+
+	const bindBodyOverflowVisibility = () => {
+		if (window.__bodyOverflowVisibilityBound) return;
+		window.__bodyOverflowVisibilityBound = true;
+
+		let rafId = 0;
+		const scheduleUpdate = () => {
+			if (rafId) return;
+			rafId = window.requestAnimationFrame(() => {
+				rafId = 0;
+				updateBodyOverflowVisibility();
+			});
+		};
+
+		window.addEventListener("resize", scheduleUpdate, { passive: true });
+		window.addEventListener("load", scheduleUpdate);
+		document.addEventListener("astro:page-load", scheduleUpdate);
+
+		if (typeof ResizeObserver !== "undefined") {
+			const resizeObserver = new ResizeObserver(scheduleUpdate);
+			resizeObserver.observe(document.documentElement);
+			resizeObserver.observe(document.body);
+		}
+
+		scheduleUpdate();
+	};
+
+	bindBodyOverflowVisibility();
+	document.addEventListener("astro:page-load", updateBodyOverflowVisibility);
+</script>

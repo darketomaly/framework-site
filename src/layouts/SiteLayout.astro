@@ -1,5 +1,6 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import BodyOverflowVisibilityScript from "../components/BodyOverflowVisibilityScript.astro";
 import SeoHead from "../components/SeoHead.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import ToolsDropdownCloseScript from "../components/ToolsDropdownCloseScript.astro";
@@ -29,6 +30,7 @@ const { showBackLink = false, bodyClass = "" } = Astro.props
 	<slot name="before-header" />
 	<SiteHeader showBackLink={showBackLink} />
 	<slot />
+	<BodyOverflowVisibilityScript />
 	<ToolsDropdownCloseScript />
 	<slot name="scripts" />
 </body>
