@@ -64,7 +64,7 @@ import { siGithub } from "simple-icons";
 
 	const initAuthControls = () => {
 		document.querySelectorAll("[data-auth-shell]").forEach((shell) => {
-			if (!(shell instanceof HTMLElement) || shell.dataset.authInit === "1") {
+			if (!(shell instanceof HTMLElement)) {
 				return;
 			}
 
@@ -88,11 +88,6 @@ import { siGithub } from "simple-icons";
 			) {
 				return;
 			}
-
-			shell.dataset.authInit = "1";
-			const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-			loginLink.href = `${AUTH_LOGIN_ENDPOINT}?returnTo=${encodeURIComponent(returnTo)}`;
-			logoutLink.href = `${AUTH_LOGOUT_ENDPOINT}?returnTo=${encodeURIComponent(returnTo)}`;
 
 			const showLoggedOutState = () => {
 				openButton.hidden = false;
@@ -150,17 +145,32 @@ import { siGithub } from "simple-icons";
 				if (dialog.open) dialog.close();
 			};
 
-			openButton.addEventListener("click", () => {
-				dialog.showModal();
-			});
+			const syncActionLinks = () => {
+				const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+				loginLink.href = `${AUTH_LOGIN_ENDPOINT}?returnTo=${encodeURIComponent(returnTo)}`;
+				logoutLink.href = `${AUTH_LOGOUT_ENDPOINT}?returnTo=${encodeURIComponent(returnTo)}`;
+			};
 
-			closeButton.addEventListener("click", closeDialog);
-			dialog.addEventListener("click", (event) => {
-				const target = event.target;
-				if (target === dialog) {
-					closeDialog();
-				}
-			});
+			if (shell.dataset.authInit !== "1") {
+				shell.dataset.authInit = "1";
+
+				openButton.addEventListener("click", () => {
+					dialog.showModal();
+				});
+
+				closeButton.addEventListener("click", closeDialog);
+				dialog.addEventListener("click", (event) => {
+					const target = event.target;
+					if (target === dialog) {
+						closeDialog();
+					}
+				});
+
+				logoutLink.addEventListener("click", closeDialog);
+			}
+
+			syncActionLinks();
+			closeDialog();
 
 			readSession().catch((error) => {
 				console.error("Unable to fetch auth session.", error);
