@@ -1,0 +1,35 @@
+---
+import { ClientRouter } from "astro:transitions";
+import SeoHead from "../components/SeoHead.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import ToolsDropdownCloseScript from "../components/ToolsDropdownCloseScript.astro";
+import "@fontsource/rajdhani/400.css";
+import "@fontsource/rajdhani/500.css";
+import "../styles/site-shared.css";
+
+interface Props {
+	showBackLink?: boolean
+	bodyClass?: string
+}
+
+const { showBackLink = false, bodyClass = "" } = Astro.props
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width" />
+	<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+	<meta name="generator" content={Astro.generator} />
+	<ClientRouter />
+	<SeoHead />
+</head>
+<body class={bodyClass}>
+	<slot name="before-header" />
+	<SiteHeader showBackLink={showBackLink} />
+	<slot />
+	<ToolsDropdownCloseScript />
+	<slot name="scripts" />
+</body>
+</html>

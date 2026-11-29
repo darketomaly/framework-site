@@ -1,0 +1,63 @@
+---
+import { siDiscord, siGithub, siSteam, siX } from "simple-icons";
+
+interface Props {
+	showBackLink?: boolean
+}
+
+const { showBackLink = false } = Astro.props
+
+const toolLinks = [
+	{ href: "/tools/discord-bot", label: "Discord bot" },
+	{ href: "/tools/word-generator", label: "Word generator" },
+	{ href: "/tools/notes", label: "Notes" },
+]
+---
+
+<header class="site-header">
+	<div class="header-left">
+		{showBackLink && (
+			<a class="back-link" href="/" data-astro-prefetch aria-label="Return to home">← Return</a>
+		)}
+		<a class="logo-link" href="/" data-astro-prefetch aria-label="Darketomaly home">
+			<img src="/logo.png" alt="Darketomaly logo" />
+		</a>
+	</div>
+	<div class="header-right">
+		<details class="tools-menu">
+			<summary>
+				<span>Tools</span>
+				<span class="tools-caret" aria-hidden="true">▾</span>
+			</summary>
+			<div class="tools-menu-panel" role="menu" aria-label="Tools links">
+				{toolLinks.map((toolLink) => (
+					<a href={toolLink.href} data-astro-prefetch>
+						{toolLink.label} <span class="external-arrow" aria-hidden="true">→</span>
+					</a>
+				))}
+			</div>
+		</details>
+		<nav class="social-links" aria-label="Social media links">
+			<a class="social-link" href="https://x.com/darketomaly" target="_blank" rel="noopener noreferrer" aria-label="Twitter">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path fill="currentColor" d={siX.path} />
+				</svg>
+			</a>
+			<a class="social-link" href="https://github.com/darketomaly" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path fill="currentColor" d={siGithub.path} />
+				</svg>
+			</a>
+			<a class="social-link" href="https://steamcommunity.com/id/darketomaly" target="_blank" rel="noopener noreferrer" aria-label="Steam">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path fill="currentColor" d={siSteam.path} />
+				</svg>
+			</a>
+			<a class="social-link" href="https://discord.gg/rdvjBaKu67" target="_blank" rel="noopener noreferrer" aria-label="Discord">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path fill="currentColor" d={siDiscord.path} />
+				</svg>
+			</a>
+		</nav>
+	</div>
+</header>

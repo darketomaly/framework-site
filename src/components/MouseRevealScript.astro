@@ -1,0 +1,24 @@
+<script>
+	const setMouseRevealPosition = (x, y) => {
+		document.documentElement.style.setProperty("--mx", `${(x / window.innerWidth) * 100}%`);
+		document.documentElement.style.setProperty("--my", `${(y / window.innerHeight) * 100}%`);
+	};
+
+	const bindMouseReveal = () => {
+		if (window.__mouseRevealBound) return;
+		window.__mouseRevealBound = true;
+
+		window.addEventListener("pointermove", (event) => {
+			setMouseRevealPosition(event.clientX, event.clientY);
+		}, { passive: true });
+
+		window.addEventListener("pointerleave", () => {
+			setMouseRevealPosition(window.innerWidth * 0.5, window.innerHeight * 0.5);
+		}, { passive: true });
+
+		setMouseRevealPosition(window.innerWidth * 0.5, window.innerHeight * 0.5);
+	};
+
+	bindMouseReveal();
+	document.addEventListener("astro:page-load", bindMouseReveal);
+</script>

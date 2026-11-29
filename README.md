@@ -1,43 +1,39 @@
-# Astro Starter Kit: Minimal
+# framework-site
 
-```sh
-npm create astro@latest -- --template minimal
+Personal Astro site for darketomaly.com.
+
+## Commands
+
+| Command | Action |
+| --- | --- |
+| `npm install` | Install dependencies |
+| `npm run dev` | Start local dev server |
+| `npm run build` | Build static site into `dist/` |
+| `npm run preview` | Preview the latest build |
+| `npm run bp` | Run build, then preview |
+| `npm run astro -- --help` | Show Astro CLI help |
+
+## Structure
+
+- `src/layouts/SiteLayout.astro`: shared document shell (head, fonts, SEO, router, header).
+- `src/components/SiteHeader.astro`: reusable top navigation and social links.
+- `src/components/ToolEmbed.astro`: reusable embedded-tool frame with splash loader.
+- `src/components/ToolsDropdownCloseScript.astro`: shared dropdown behavior.
+- `src/styles/site-shared.css`: base/shared styles used by all pages.
+- `src/styles/home.css`: home-page specific styles.
+- `src/styles/tool-embed.css`: tool-page specific styles.
+
+## Adding a new tool page
+
+Create a file in `src/pages/tools/` and compose `SiteLayout` + `ToolEmbed`:
+
+```astro
+---
+import ToolEmbed from "../../components/ToolEmbed.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+---
+
+<SiteLayout showBackLink={true} bodyClass="tool-page">
+	<ToolEmbed src="https://your-tool-url.example" title="Tool Title" />
+</SiteLayout>
 ```
-
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
-
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
-
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).

@@ -1,0 +1,75 @@
+---
+import "../styles/tool-embed.css";
+
+interface Props {
+	src: string
+	title: string
+}
+
+const { src, title } = Astro.props
+---
+
+<main class="embed-main" data-tool-embed>
+	<div class="tool-splash" data-tool-splash aria-hidden="true">
+		<img src="/logo.png" alt="" />
+		<div class="splash-progress">
+			<div class="splash-progress-bar"></div>
+		</div>
+	</div>
+	<iframe
+		data-tool-frame
+		src={src}
+		title={title}
+		loading="eager"
+		referrerpolicy="strict-origin-when-cross-origin"
+	></iframe>
+</main>
+
+<script>
+	const initToolSplash = () => {
+		document.querySelectorAll("[data-tool-embed]").forEach((embedMain) => {
+			if (!(embedMain instanceof HTMLElement) || embedMain.dataset.splashInit === "1") return;
+			const splash = embedMain.querySelector("[data-tool-splash]");
+			const frame = embedMain.querySelector("[data-tool-frame]");
+			if (!(splash instanceof HTMLElement) || !(frame instanceof HTMLIFrameElement)) return;
+
+			embedMain.dataset.splashInit = "1";
+			let revealed = false;
+			let fallbackTimer = 0;
+			const minSplashMs = 1000;
+			const startedAt = performance.now();
+
+			const reveal = () => {
+				if (revealed) return;
+				const elapsed = performance.now() - startedAt;
+				if (elapsed < minSplashMs) {
+					window.setTimeout(reveal, minSplashMs - elapsed);
+					return;
+				}
+
+				revealed = true;
+				if (fallbackTimer) clearTimeout(fallbackTimer);
+				embedMain.classList.add("is-loaded");
+				splash.addEventListener("transitionend", () => {
+					splash.setAttribute("hidden", "");
+				}, { once: true });
+			};
+
+			frame.addEventListener("load", () => {
+				requestAnimationFrame(() => requestAnimationFrame(reveal));
+			}, { once: true });
+
+			try {
+				const state = frame.contentDocument && frame.contentDocument.readyState;
+				if (state === "interactive" || state === "complete") {
+					requestAnimationFrame(() => requestAnimationFrame(reveal));
+				}
+			} catch {}
+
+			fallbackTimer = window.setTimeout(reveal, 12000);
+		});
+	};
+
+	initToolSplash();
+	document.addEventListener("astro:page-load", initToolSplash);
+</script>
