@@ -107,6 +107,175 @@ body.tool-page {
 	gap: 0.6rem;
 }
 
+.auth-shell {
+	position: relative;
+}
+
+.auth-controls {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.auth-login-button,
+.auth-logout-button,
+.auth-profile-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 2rem;
+	padding: 0.3rem 0.55rem;
+	color: #c3ccd6;
+	background: rgb(238 244 250 / 0.05);
+	border: 1px solid rgb(238 244 250 / 0.16);
+	border-radius: 0.4rem;
+	font: inherit;
+	font-size: 1rem;
+	text-decoration: none;
+	cursor: pointer;
+	transition: color 180ms ease, border-color 180ms ease, transform 180ms ease, filter 180ms ease, background-color 180ms ease;
+}
+
+.auth-login-button:hover,
+.auth-login-button:focus-visible,
+.auth-logout-button:hover,
+.auth-logout-button:focus-visible,
+.auth-profile-link:hover,
+.auth-profile-link:focus-visible {
+	color: #eef4fa;
+	border-color: rgb(238 244 250 / 0.36);
+	background: rgb(238 244 250 / 0.11);
+	transform: translateY(-1px);
+	filter: drop-shadow(0 0 0.65rem rgb(238 244 250 / 0.22));
+}
+
+.auth-login-button:focus-visible,
+.auth-logout-button:focus-visible,
+.auth-profile-link:focus-visible {
+	outline: 2px solid rgb(238 244 250 / 0.7);
+	outline-offset: 2px;
+}
+
+.auth-login-button svg,
+.auth-dialog-login svg {
+	display: block;
+	width: 1.1rem;
+	height: 1.1rem;
+}
+
+.auth-profile-link {
+	max-width: 12.5rem;
+}
+
+.auth-profile-link span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.auth-profile-link img {
+	display: block;
+	width: 1.2rem;
+	height: 1.2rem;
+	border-radius: 999px;
+}
+
+.auth-logout-button:disabled {
+	opacity: 0.6;
+	cursor: default;
+	transform: none;
+	filter: none;
+}
+
+.auth-dialog {
+	width: min(27rem, calc(100vw - 2rem));
+	padding: 0;
+	border: 1px solid rgb(238 244 250 / 0.16);
+	border-radius: 0.55rem;
+	background: rgb(10 12 15 / 0.95);
+	color: #d5d8dc;
+}
+
+.auth-dialog::backdrop {
+	background: rgb(4 6 9 / 0.62);
+	backdrop-filter: blur(2px);
+}
+
+.auth-dialog-card {
+	position: relative;
+	padding: 1rem;
+	display: grid;
+	gap: 0.75rem;
+}
+
+.auth-dialog-card h2 {
+	margin: 0;
+	font-size: 1.35rem;
+	color: #eef4fa;
+}
+
+.auth-dialog-card p {
+	margin: 0;
+	color: #b7c1cb;
+	font-size: 1.02rem;
+}
+
+.auth-dialog-login {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	padding: 0.5rem 0.65rem;
+	color: #eef4fa;
+	font-size: 1.03rem;
+	text-decoration: none;
+	background: rgb(238 244 250 / 0.08);
+	border: 1px solid rgb(238 244 250 / 0.2);
+	border-radius: 0.38rem;
+	transition: color 180ms ease, border-color 180ms ease, transform 180ms ease, filter 180ms ease, background-color 180ms ease;
+}
+
+.auth-dialog-login:hover,
+.auth-dialog-login:focus-visible {
+	color: #ffffff;
+	border-color: rgb(238 244 250 / 0.45);
+	background: rgb(238 244 250 / 0.15);
+	transform: translateY(-1px);
+	filter: drop-shadow(0 0 0.8rem rgb(238 244 250 / 0.25));
+}
+
+.auth-dialog-login:focus-visible {
+	outline: 2px solid rgb(238 244 250 / 0.7);
+	outline-offset: 2px;
+}
+
+.auth-dialog-close {
+	position: absolute;
+	top: 0.4rem;
+	right: 0.45rem;
+	width: 2rem;
+	height: 2rem;
+	border: 0;
+	border-radius: 0.35rem;
+	background: transparent;
+	color: #b7c1cb;
+	font-size: 1.4rem;
+	line-height: 1;
+	cursor: pointer;
+	transition: color 180ms ease, background-color 180ms ease;
+}
+
+.auth-dialog-close:hover,
+.auth-dialog-close:focus-visible {
+	color: #ffffff;
+	background: rgb(238 244 250 / 0.12);
+}
+
+.auth-dialog-close:focus-visible {
+	outline: 2px solid rgb(238 244 250 / 0.7);
+	outline-offset: 1px;
+}
+
 .tools-menu {
 	position: relative;
 }
@@ -210,6 +379,23 @@ body.tool-page {
 .social-links {
 	display: flex;
 	gap: 0.25rem;
+}
+
+@media (max-width: 900px) {
+	.auth-profile-link span,
+	.auth-login-button span {
+		display: none;
+	}
+
+	.auth-login-button,
+	.auth-profile-link,
+	.auth-logout-button {
+		padding-inline: 0.45rem;
+	}
+
+	.auth-logout-button {
+		font-size: 0.95rem;
+	}
 }
 
 .social-link {

@@ -26,6 +26,8 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
   - Global top navigation, tools dropdown, and social links.
 - `src/components/ToolsDropdownCloseScript.astro`
   - Shared dropdown close behavior across routes/transitions.
+- `src/components/AuthControls.astro`
+  - Global GitHub login/logout UI with modal auth trigger and session-aware header state.
 - `src/components/ToolEmbed.astro`
   - Reusable tool-page embed wrapper (splash/loading state + iframe behavior).
 - `src/components/PlusCanvasBackground.astro`
@@ -37,15 +39,33 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
 - `src/components/SeoHead.astro`
   - Shared SEO/meta/schema output.
 - `src/styles/site-shared.css`
-  - Shared/base styles for global layout, header, menu, social links, and scrollbars.
+  - Shared/base styles for global layout, header, auth controls, menu, social links, and scrollbars.
 - `src/styles/home.css`
   - Home-page specific visuals/layout.
 - `src/styles/tool-embed.css`
   - Tool-page embed/splash styles.
+- `src/lib/auth/config.ts`
+  - Runtime auth/cookie/domain environment parsing and validation.
+- `src/lib/auth/domain.ts`
+  - Trusted-domain checks, return URL safety checks, and CORS origin handling.
+- `src/lib/auth/github.ts`
+  - GitHub OAuth exchange + GitHub user data fetch helpers.
+- `src/lib/auth/session.ts`
+  - Signed token session/OAuth-state helpers and cookie option builders.
+- `src/lib/auth/token.ts`
+  - Shared HMAC signing and verification helpers for auth tokens.
 - `src/pages/index.astro`
   - Home page composition using shared layout + home-specific objects.
 - `src/pages/tools/*.astro`
   - Thin route files composed from shared layout + `ToolEmbed`.
+- `src/pages/api/auth/github/login.ts`
+  - Starts GitHub OAuth and persists signed anti-CSRF state.
+- `src/pages/api/auth/github/callback.ts`
+  - Validates OAuth state, exchanges code, and creates the shared auth session cookie.
+- `src/pages/api/auth/me.ts`
+  - Returns current auth session data for main site and sub-sites (CORS + credentials).
+- `src/pages/api/auth/logout.ts`
+  - Clears the shared auth session cookie.
 
 ## Page composition patterns
 

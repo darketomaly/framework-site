@@ -1,0 +1,195 @@
+---
+import { siGithub } from "simple-icons";
+---
+
+<div class="auth-shell" data-auth-shell>
+	<div class="auth-controls" data-auth-controls>
+		<button class="auth-login-button" type="button" data-auth-open>
+			<span>Login</span>
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<path fill="currentColor" d={siGithub.path} />
+			</svg>
+		</button>
+		<a
+			class="auth-profile-link"
+			data-auth-profile
+			href="#"
+			target="_blank"
+			rel="noopener noreferrer"
+			hidden
+		>
+			<img src="" alt="" data-auth-avatar hidden />
+			<span data-auth-profile-name></span>
+		</a>
+		<button class="auth-logout-button" type="button" data-auth-logout hidden>Logout</button>
+	</div>
+
+	<dialog class="auth-dialog" data-auth-dialog>
+		<div class="auth-dialog-card">
+			<button class="auth-dialog-close" type="button" data-auth-close aria-label="Close login popup">×</button>
+			<h2>Sign in with GitHub</h2>
+			<p>Use one account across darketomaly.com and its sub-sites.</p>
+			<a class="auth-dialog-login" data-auth-login-link href="/api/auth/github/login">
+				<span>Continue with GitHub</span>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path fill="currentColor" d={siGithub.path} />
+				</svg>
+			</a>
+		</div>
+	</dialog>
+</div>
+
+<script>
+	const AUTH_ME_ENDPOINT = "/api/auth/me";
+	const AUTH_LOGIN_ENDPOINT = "/api/auth/github/login";
+	const AUTH_LOGOUT_ENDPOINT = "/api/auth/logout";
+
+	const parseAuthPayload = (payload) => {
+		if (!payload || typeof payload !== "object") return null;
+
+		const candidate = payload;
+		if (candidate.authenticated !== true) return null;
+		if (!candidate.user || typeof candidate.user !== "object") return null;
+
+		const user = candidate.user;
+		if (typeof user.login !== "string") return null;
+		if (typeof user.id !== "number") return null;
+
+		return {
+			login: user.login,
+			name: typeof user.name === "string" ? user.name : null,
+			avatarUrl: typeof user.avatarUrl === "string" ? user.avatarUrl : null,
+		};
+	};
+
+	const initAuthControls = () => {
+		document.querySelectorAll("[data-auth-shell]").forEach((shell) => {
+			if (!(shell instanceof HTMLElement) || shell.dataset.authInit === "1") {
+				return;
+			}
+
+			const openButton = shell.querySelector("[data-auth-open]");
+			const closeButton = shell.querySelector("[data-auth-close]");
+			const logoutButton = shell.querySelector("[data-auth-logout]");
+			const dialog = shell.querySelector("[data-auth-dialog]");
+			const loginLink = shell.querySelector("[data-auth-login-link]");
+			const profileLink = shell.querySelector("[data-auth-profile]");
+			const profileName = shell.querySelector("[data-auth-profile-name]");
+			const avatar = shell.querySelector("[data-auth-avatar]");
+			if (
+				!(openButton instanceof HTMLButtonElement)
+				|| !(closeButton instanceof HTMLButtonElement)
+				|| !(logoutButton instanceof HTMLButtonElement)
+				|| !(dialog instanceof HTMLDialogElement)
+				|| !(loginLink instanceof HTMLAnchorElement)
+				|| !(profileLink instanceof HTMLAnchorElement)
+				|| !(profileName instanceof HTMLElement)
+				|| !(avatar instanceof HTMLImageElement)
+			) {
+				return;
+			}
+
+			shell.dataset.authInit = "1";
+			const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+			loginLink.href = `${AUTH_LOGIN_ENDPOINT}?returnTo=${encodeURIComponent(returnTo)}`;
+
+			const showLoggedOutState = () => {
+				openButton.hidden = false;
+				profileLink.hidden = true;
+				logoutButton.hidden = true;
+				profileName.textContent = "";
+				profileLink.removeAttribute("href");
+				avatar.hidden = true;
+				avatar.removeAttribute("src");
+				avatar.alt = "";
+			};
+
+			const showLoggedInState = (user) => {
+				const displayName = user.name && user.name.trim().length > 0 ? user.name : user.login;
+				openButton.hidden = true;
+				profileLink.hidden = false;
+				logoutButton.hidden = false;
+				profileName.textContent = displayName;
+				profileLink.href = `https://github.com/${user.login}`;
+				profileLink.setAttribute("aria-label", `Open ${displayName}'s GitHub profile`);
+
+				if (user.avatarUrl) {
+					avatar.hidden = false;
+					avatar.src = user.avatarUrl;
+					avatar.alt = `${displayName}'s avatar`;
+				} else {
+					avatar.hidden = true;
+					avatar.removeAttribute("src");
+					avatar.alt = "";
+				}
+			};
+
+			const readSession = async () => {
+				const response = await fetch(AUTH_ME_ENDPOINT, {
+					method: "GET",
+					credentials: "include",
+					cache: "no-store",
+				});
+
+				if (!response.ok) {
+					throw new Error(`Auth session request failed with status ${response.status}.`);
+				}
+
+				const payload = await response.json();
+				const user = parseAuthPayload(payload);
+				if (!user) {
+					showLoggedOutState();
+					return;
+				}
+
+				showLoggedInState(user);
+			};
+
+			const closeDialog = () => {
+				if (dialog.open) dialog.close();
+			};
+
+			openButton.addEventListener("click", () => {
+				dialog.showModal();
+			});
+
+			closeButton.addEventListener("click", closeDialog);
+			dialog.addEventListener("click", (event) => {
+				const target = event.target;
+				if (target === dialog) {
+					closeDialog();
+				}
+			});
+
+			logoutButton.addEventListener("click", async () => {
+				logoutButton.disabled = true;
+				try {
+					const response = await fetch(AUTH_LOGOUT_ENDPOINT, {
+						method: "POST",
+						credentials: "include",
+						cache: "no-store",
+					});
+
+					if (!response.ok) {
+						throw new Error(`Logout failed with status ${response.status}.`);
+					}
+
+					showLoggedOutState();
+					closeDialog();
+				} catch (error) {
+					console.error("Unable to log out.", error);
+				} finally {
+					logoutButton.disabled = false;
+				}
+			});
+
+			readSession().catch((error) => {
+				console.error("Unable to fetch auth session.", error);
+				showLoggedOutState();
+			});
+		});
+	};
+
+	initAuthControls();
+	document.addEventListener("astro:page-load", initAuthControls);
+</script>
