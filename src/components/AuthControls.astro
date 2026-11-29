@@ -21,7 +21,7 @@ import { siGithub } from "simple-icons";
 			<img src="" alt="" data-auth-avatar hidden />
 			<span data-auth-profile-name></span>
 		</a>
-		<button class="auth-logout-button" type="button" data-auth-logout hidden>Logout</button>
+		<a class="auth-logout-button" data-auth-logout href="/api/auth/logout" hidden>Logout</a>
 	</div>
 
 	<dialog class="auth-dialog" data-auth-dialog>
@@ -70,7 +70,7 @@ import { siGithub } from "simple-icons";
 
 			const openButton = shell.querySelector("[data-auth-open]");
 			const closeButton = shell.querySelector("[data-auth-close]");
-			const logoutButton = shell.querySelector("[data-auth-logout]");
+			const logoutLink = shell.querySelector("[data-auth-logout]");
 			const dialog = shell.querySelector("[data-auth-dialog]");
 			const loginLink = shell.querySelector("[data-auth-login-link]");
 			const profileLink = shell.querySelector("[data-auth-profile]");
@@ -79,7 +79,7 @@ import { siGithub } from "simple-icons";
 			if (
 				!(openButton instanceof HTMLButtonElement)
 				|| !(closeButton instanceof HTMLButtonElement)
-				|| !(logoutButton instanceof HTMLButtonElement)
+				|| !(logoutLink instanceof HTMLAnchorElement)
 				|| !(dialog instanceof HTMLDialogElement)
 				|| !(loginLink instanceof HTMLAnchorElement)
 				|| !(profileLink instanceof HTMLAnchorElement)
@@ -92,11 +92,12 @@ import { siGithub } from "simple-icons";
 			shell.dataset.authInit = "1";
 			const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
 			loginLink.href = `${AUTH_LOGIN_ENDPOINT}?returnTo=${encodeURIComponent(returnTo)}`;
+			logoutLink.href = `${AUTH_LOGOUT_ENDPOINT}?returnTo=${encodeURIComponent(returnTo)}`;
 
 			const showLoggedOutState = () => {
 				openButton.hidden = false;
 				profileLink.hidden = true;
-				logoutButton.hidden = true;
+				logoutLink.hidden = true;
 				profileName.textContent = "";
 				profileLink.removeAttribute("href");
 				avatar.hidden = true;
@@ -108,7 +109,7 @@ import { siGithub } from "simple-icons";
 				const displayName = user.name && user.name.trim().length > 0 ? user.name : user.login;
 				openButton.hidden = true;
 				profileLink.hidden = false;
-				logoutButton.hidden = false;
+				logoutLink.hidden = false;
 				profileName.textContent = displayName;
 				profileLink.href = `https://github.com/${user.login}`;
 				profileLink.setAttribute("aria-label", `Open ${displayName}'s GitHub profile`);
@@ -158,28 +159,6 @@ import { siGithub } from "simple-icons";
 				const target = event.target;
 				if (target === dialog) {
 					closeDialog();
-				}
-			});
-
-			logoutButton.addEventListener("click", async () => {
-				logoutButton.disabled = true;
-				try {
-					const response = await fetch(AUTH_LOGOUT_ENDPOINT, {
-						method: "POST",
-						credentials: "include",
-						cache: "no-store",
-					});
-
-					if (!response.ok) {
-						throw new Error(`Logout failed with status ${response.status}.`);
-					}
-
-					showLoggedOutState();
-					closeDialog();
-				} catch (error) {
-					console.error("Unable to log out.", error);
-				} finally {
-					logoutButton.disabled = false;
 				}
 			});
 

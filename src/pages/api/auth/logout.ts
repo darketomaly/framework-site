@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { getAuthBaseDomain, getCookieConfig } from "../../../lib/auth/config";
-import { appendCorsHeaders, getCorsOrigin } from "../../../lib/auth/domain";
+import { appendCorsHeaders, getCorsOrigin, resolveSafeReturnTo } from "../../../lib/auth/domain";
 import { buildExpiredAuthCookieOptions, SESSION_COOKIE_NAME } from "../../../lib/auth/session";
 
 export const prerender = false;
@@ -32,6 +32,19 @@ export const OPTIONS: APIRoute = async ({ request }) => {
 	const baseDomain = getAuthBaseDomain();
 	const corsOrigin = getCorsOrigin(request, baseDomain);
 	return createPreflightResponse(corsOrigin);
+};
+
+export const GET: APIRoute = async ({ request, url, cookies, redirect }) => {
+	try {
+		const cookieConfig = getCookieConfig();
+		const requestUrl = new URL(request.url);
+		const returnTo = resolveSafeReturnTo(url.searchParams.get("returnTo"), requestUrl, cookieConfig.baseDomain);
+		cookies.set(SESSION_COOKIE_NAME, "", buildExpiredAuthCookieOptions(cookieConfig));
+		return redirect(returnTo, 302);
+	} catch (error) {
+		console.error("Unable to clear auth session.", error);
+		return new Response("Unable to log out right now.", { status: 500 });
+	}
 };
 
 export const POST: APIRoute = async ({ request, cookies }) => {

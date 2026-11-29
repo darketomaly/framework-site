@@ -29,6 +29,7 @@ Optional environment variables:
 Session API for sub-sites and iframe apps:
 
 - `GET /api/auth/me` with `credentials: "include"` returns `{ authenticated: false }` or `{ authenticated: true, user }`.
+- `GET /api/auth/logout?returnTo=<path-or-url>` clears session and redirects.
 - `POST /api/auth/logout` with `credentials: "include"` clears the shared session cookie.
 
 ## Prompt 2: deployment checklist (GitHub OAuth + production hardening)
