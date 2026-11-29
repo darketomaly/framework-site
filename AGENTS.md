@@ -1,22 +1,116 @@
-## Development
+# AGENT PLAYBOOK (framework-site)
 
-When starting the dev server, use background mode:
+## Product target
 
+Build and maintain darketomaly.com as a modular Astro site that is easy to extend without regressions.
+
+## Engineering rules (non-negotiable)
+
+1. **Every object is a separate file, by responsibility.**
+   - Header, page shells, scripts, embeds, forms, and styles should be isolated into focused components/files.
+2. **Modular, reusable, future-proof first.**
+   - Prefer composition (`layouts` + `components`) and shared utilities/styles over copy-paste.
+3. **Avoid repeated code.**
+   - If structure/logic/style is reused, extract a shared source (`components`, `layouts`, `styles`).
+4. **Keep files small and focused.**
+   - If a file grows or mixes concerns, split it.
+5. **Preserve existing UX contracts** unless a task explicitly changes behavior.
+6. **Propagate changes across all relevant layers.**
+   - For feature work, update component/layout composition, behavior scripts, styles, and this file.
+
+## Current architecture map
+
+- `src/layouts/SiteLayout.astro`
+  - Shared document shell (head metadata, SEO, fonts, router, header wiring, shared scripts slot).
+- `src/components/SiteHeader.astro`
+  - Global top navigation, tools dropdown, and social links.
+- `src/components/ToolsDropdownCloseScript.astro`
+  - Shared dropdown close behavior across routes/transitions.
+- `src/components/ToolEmbed.astro`
+  - Reusable tool-page embed wrapper (splash/loading state + iframe behavior).
+- `src/components/PlusCanvasBackground.astro`
+  - Home-page background visual object.
+- `src/components/MouseRevealScript.astro`
+  - Home-page pointer reveal behavior.
+- `src/components/ContactForm.astro`
+  - Contact form UI + submission behavior.
+- `src/components/SeoHead.astro`
+  - Shared SEO/meta/schema output.
+- `src/styles/site-shared.css`
+  - Shared/base styles for global layout, header, menu, social links, and scrollbars.
+- `src/styles/home.css`
+  - Home-page specific visuals/layout.
+- `src/styles/tool-embed.css`
+  - Tool-page embed/splash styles.
+- `src/pages/index.astro`
+  - Home page composition using shared layout + home-specific objects.
+- `src/pages/tools/*.astro`
+  - Thin route files composed from shared layout + `ToolEmbed`.
+
+## Page composition patterns
+
+### Tool pages (constructor-like pattern)
+
+Each tool route should stay minimal and only pass config/props:
+
+```astro
+---
+import ToolEmbed from "../../components/ToolEmbed.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+---
+
+<SiteLayout showBackLink={true} bodyClass="tool-page">
+	<ToolEmbed src="https://your-tool-url.example" title="Tool Title" />
+</SiteLayout>
 ```
+
+### Home page pattern
+
+Compose shared layout with focused objects (background, scripts, feature components) instead of embedding large inline blocks.
+
+## Commands
+
+| Command | Action |
+| --- | --- |
+| `npm install` | Install dependencies |
+| `npm run dev` | Start local dev server |
+| `npm run build` | Build static site into `dist/` |
+| `npm run preview` | Preview latest build |
+| `npm run bp` | Run build, then preview |
+| `npm run astro -- --help` | Show Astro CLI help |
+
+## Development workflow notes
+
+When starting the Astro dev server in agent tasks, use background mode:
+
+```sh
 astro dev --background
 ```
 
-Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
+Manage the background server with:
 
-## Documentation
+- `astro dev stop`
+- `astro dev status`
+- `astro dev logs`
 
-Full documentation: https://docs.astro.build
+## Astro documentation
 
-Consult these guides before working on related tasks:
+- Full docs: https://docs.astro.build
+- Routing: https://docs.astro.build/en/guides/routing/
+- Astro components: https://docs.astro.build/en/basics/astro-components/
+- Framework components: https://docs.astro.build/en/guides/framework-components/
+- Content collections: https://docs.astro.build/en/guides/content-collections/
+- Styling: https://docs.astro.build/en/guides/styling/
+- i18n: https://docs.astro.build/en/guides/internationalization/
 
-- [Adding pages, dynamic routes, or middleware](https://docs.astro.build/en/guides/routing/)
-- [Working with Astro components](https://docs.astro.build/en/basics/astro-components/)
-- [Using React, Vue, Svelte, or other framework components](https://docs.astro.build/en/guides/framework-components/)
-- [Adding or managing content](https://docs.astro.build/en/guides/content-collections/)
-- [Adding styles or using Tailwind](https://docs.astro.build/en/guides/styling/)
-- [Supporting multiple languages](https://docs.astro.build/en/guides/internationalization/)
+## Required maintenance rule for agents
+
+**On every feature addition, behavior change, architectural update, or file ownership change, update this file in the same change set.**
+
+At minimum, keep these sections current:
+1. `Current architecture map`
+2. `Engineering rules` (if conventions evolve)
+3. `Page composition patterns` (if route/component patterns change)
+4. `Commands` (if scripts change)
+
+Do not leave `AGENTS.md` stale.
