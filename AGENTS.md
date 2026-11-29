@@ -94,7 +94,8 @@ Compose shared layout with focused objects (background, scripts, feature compone
 | --- | --- |
 | `npm install` | Install dependencies |
 | `npm run dev` | Start local dev server |
-| `npm run build` | Build static site into `dist/` |
+| `npm run build` | Build site for Node runtime into `dist/` |
+| `npm run start` | Start the built server entrypoint |
 | `npm run preview` | Preview latest build |
 | `npm run bp` | Run build, then preview |
 | `npm run astro -- --help` | Show Astro CLI help |

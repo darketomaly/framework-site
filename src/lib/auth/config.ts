@@ -19,6 +19,40 @@ const parseBooleanEnv = (value: string | undefined, fallback: boolean): boolean 
 	throw new Error('AUTH_COOKIE_SECURE must be "true" or "false" when defined.');
 };
 
+const isLocalHost = (hostname: string): boolean => (
+	hostname === "localhost"
+	|| hostname === "127.0.0.1"
+	|| hostname === "::1"
+);
+
+const normalizeCookieDomain = (value: string): string => {
+	const normalized = value.trim().toLowerCase();
+	const noLeadingDot = normalized.startsWith(".") ? normalized.slice(1) : normalized;
+
+	if (!noLeadingDot) {
+		throw new Error("AUTH_COOKIE_DOMAIN cannot be empty.");
+	}
+
+	if (noLeadingDot.includes("/") || noLeadingDot.includes(":") || noLeadingDot.includes(" ")) {
+		throw new Error("AUTH_COOKIE_DOMAIN must be a valid hostname without protocol, path, or port.");
+	}
+
+	if (isLocalHost(noLeadingDot)) {
+		throw new Error("AUTH_COOKIE_DOMAIN must not be localhost. Omit it for local development.");
+	}
+
+	return `.${noLeadingDot}`;
+};
+
+const resolveCookieDomain = (baseDomain: string): string | undefined => {
+	const configuredDomain = import.meta.env.AUTH_COOKIE_DOMAIN?.trim();
+	if (configuredDomain) {
+		return normalizeCookieDomain(configuredDomain);
+	}
+
+	return isLocalHost(baseDomain) ? undefined : `.${baseDomain}`;
+};
+
 export interface CookieConfig {
 	cookieDomain?: string
 	cookieSecure: boolean
@@ -44,11 +78,14 @@ export const getAuthBaseDomain = (): string => {
 	return baseDomain;
 };
 
-export const getCookieConfig = (): CookieConfig => ({
-	baseDomain: getAuthBaseDomain(),
-	cookieDomain: import.meta.env.AUTH_COOKIE_DOMAIN?.trim() || undefined,
-	cookieSecure: parseBooleanEnv(import.meta.env.AUTH_COOKIE_SECURE, import.meta.env.PROD),
-});
+export const getCookieConfig = (): CookieConfig => {
+	const baseDomain = getAuthBaseDomain();
+	return {
+		baseDomain,
+		cookieDomain: resolveCookieDomain(baseDomain),
+		cookieSecure: parseBooleanEnv(import.meta.env.AUTH_COOKIE_SECURE, import.meta.env.PROD),
+	};
+};
 
 export const getSessionConfig = (): SessionConfig => {
 	const sessionSecret = readRequiredEnv(import.meta.env.AUTH_SESSION_SECRET, "AUTH_SESSION_SECRET");
