@@ -123,8 +123,7 @@ body.tool-page {
 }
 
 .auth-login-button,
-.auth-logout-button,
-.auth-profile-link {
+.tools-menu.auth-account-menu > summary {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -147,10 +146,9 @@ body.tool-page {
 
 .auth-login-button:hover,
 .auth-login-button:focus-visible,
-.auth-logout-button:hover,
-.auth-logout-button:focus-visible,
-.auth-profile-link:hover,
-.auth-profile-link:focus-visible {
+.tools-menu.auth-account-menu[open] > summary,
+.tools-menu.auth-account-menu > summary:hover,
+.tools-menu.auth-account-menu > summary:focus-visible {
 	color: #eef4fa;
 	border-color: rgb(238 244 250 / 0.36);
 	background: rgb(238 244 250 / 0.11);
@@ -159,42 +157,49 @@ body.tool-page {
 }
 
 .auth-login-button:focus-visible,
-.auth-logout-button:focus-visible,
-.auth-profile-link:focus-visible {
+.tools-menu.auth-account-menu > summary:focus-visible {
 	outline: 2px solid rgb(238 244 250 / 0.7);
 	outline-offset: 2px;
 }
 
-.auth-login-button svg,
-.auth-dialog-login svg {
+.auth-login-button svg {
 	display: block;
 	width: 1.1rem;
 	height: 1.1rem;
 }
 
-.auth-profile-link {
-	max-width: 12.5rem;
-	justify-content: flex-start;
+.tools-menu.auth-account-menu {
+	position: relative;
 }
 
-.auth-profile-link span {
+.tools-menu.auth-account-menu > summary {
+	list-style: none;
+	max-width: 13rem;
+}
+
+.tools-menu.auth-account-menu > summary::-webkit-details-marker {
+	display: none;
+}
+
+.auth-profile-name {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.auth-profile-link img {
+.tools-menu.auth-account-menu > summary img {
 	display: block;
 	width: 1.2rem;
 	height: 1.2rem;
 	border-radius: 999px;
 }
 
-.auth-logout-button:disabled {
-	opacity: 0.6;
-	cursor: default;
-	transform: none;
-	filter: none;
+.auth-controls .tools-menu-panel {
+	min-width: 9rem;
+}
+
+.auth-controls .tools-menu-panel a {
+	justify-content: space-between;
 }
 
 .auth-dialog {
@@ -243,6 +248,12 @@ body.tool-page {
 	border: 1px solid rgb(238 244 250 / 0.2);
 	border-radius: 0.38rem;
 	transition: color 180ms ease, border-color 180ms ease, transform 180ms ease, filter 180ms ease, background-color 180ms ease;
+}
+
+.auth-dialog-login svg {
+	display: block;
+	width: 1.1rem;
+	height: 1.1rem;
 }
 
 .auth-dialog-login:hover,
@@ -392,19 +403,14 @@ body.tool-page {
 }
 
 @media (max-width: 900px) {
-	.auth-profile-link span,
+	.auth-profile-name,
 	.auth-login-button span {
 		display: none;
 	}
 
 	.auth-login-button,
-	.auth-profile-link,
-	.auth-logout-button {
+	.tools-menu.auth-account-menu > summary {
 		padding-inline: 0.45rem;
-	}
-
-	.auth-logout-button {
-		font-size: 0.95rem;
 	}
 }
 

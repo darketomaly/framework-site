@@ -10,18 +10,23 @@ import { siGithub } from "simple-icons";
 				<path fill="currentColor" d={siGithub.path} />
 			</svg>
 		</button>
-		<a
-			class="auth-profile-link"
-			data-auth-profile
-			href="#"
-			target="_blank"
-			rel="noopener noreferrer"
+		<details
+			class="tools-menu auth-account-menu"
+			data-auth-account-menu
 			hidden
 		>
-			<img src="" alt="" data-auth-avatar hidden />
-			<span data-auth-profile-name></span>
-		</a>
-		<a class="auth-logout-button" data-auth-logout href="/api/auth/logout" hidden>Logout</a>
+			<summary>
+				<img src="" alt="" data-auth-avatar hidden />
+				<span class="auth-profile-name" data-auth-profile-name></span>
+				<span class="tools-caret" aria-hidden="true">▾</span>
+			</summary>
+			<div class="tools-menu-panel" role="menu" aria-label="Account actions">
+				<a class="auth-logout-link" data-auth-logout href="/api/auth/logout">
+					<span>Logout</span>
+					<span class="external-arrow" aria-hidden="true">→</span>
+				</a>
+			</div>
+		</details>
 	</div>
 
 	<dialog class="auth-dialog" data-auth-dialog>
@@ -71,18 +76,18 @@ import { siGithub } from "simple-icons";
 			const openButton = shell.querySelector("[data-auth-open]");
 			const closeButton = shell.querySelector("[data-auth-close]");
 			const logoutLink = shell.querySelector("[data-auth-logout]");
+			const accountMenu = shell.querySelector("[data-auth-account-menu]");
 			const dialog = shell.querySelector("[data-auth-dialog]");
 			const loginLink = shell.querySelector("[data-auth-login-link]");
-			const profileLink = shell.querySelector("[data-auth-profile]");
 			const profileName = shell.querySelector("[data-auth-profile-name]");
 			const avatar = shell.querySelector("[data-auth-avatar]");
 			if (
 				!(openButton instanceof HTMLButtonElement)
 				|| !(closeButton instanceof HTMLButtonElement)
 				|| !(logoutLink instanceof HTMLAnchorElement)
+				|| !(accountMenu instanceof HTMLDetailsElement)
 				|| !(dialog instanceof HTMLDialogElement)
 				|| !(loginLink instanceof HTMLAnchorElement)
-				|| !(profileLink instanceof HTMLAnchorElement)
 				|| !(profileName instanceof HTMLElement)
 				|| !(avatar instanceof HTMLImageElement)
 			) {
@@ -91,10 +96,9 @@ import { siGithub } from "simple-icons";
 
 			const showLoggedOutState = () => {
 				openButton.hidden = false;
-				profileLink.hidden = true;
-				logoutLink.hidden = true;
+				accountMenu.hidden = true;
+				accountMenu.removeAttribute("open");
 				profileName.textContent = "";
-				profileLink.removeAttribute("href");
 				avatar.hidden = true;
 				avatar.removeAttribute("src");
 				avatar.alt = "";
@@ -103,11 +107,8 @@ import { siGithub } from "simple-icons";
 			const showLoggedInState = (user) => {
 				const displayName = user.name && user.name.trim().length > 0 ? user.name : user.login;
 				openButton.hidden = true;
-				profileLink.hidden = false;
-				logoutLink.hidden = false;
+				accountMenu.hidden = false;
 				profileName.textContent = displayName;
-				profileLink.href = `https://github.com/${user.login}`;
-				profileLink.setAttribute("aria-label", `Open ${displayName}'s GitHub profile`);
 
 				if (user.avatarUrl) {
 					avatar.hidden = false;
@@ -166,7 +167,10 @@ import { siGithub } from "simple-icons";
 					}
 				});
 
-				logoutLink.addEventListener("click", closeDialog);
+				logoutLink.addEventListener("click", () => {
+					closeDialog();
+					accountMenu.removeAttribute("open");
+				});
 			}
 
 			syncActionLinks();
