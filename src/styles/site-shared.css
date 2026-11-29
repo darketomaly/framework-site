@@ -115,6 +115,11 @@ body.tool-page {
 	display: flex;
 	align-items: center;
 	gap: 0.4rem;
+	--auth-control-height: 2.15rem;
+}
+
+.auth-controls [hidden] {
+	display: none !important;
 }
 
 .auth-login-button,
@@ -122,9 +127,13 @@ body.tool-page {
 .auth-profile-link {
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
 	gap: 0.4rem;
-	min-height: 2rem;
+	height: var(--auth-control-height);
 	padding: 0.3rem 0.55rem;
+	box-sizing: border-box;
+	line-height: 1;
+	white-space: nowrap;
 	color: #c3ccd6;
 	background: rgb(238 244 250 / 0.05);
 	border: 1px solid rgb(238 244 250 / 0.16);
@@ -165,6 +174,7 @@ body.tool-page {
 
 .auth-profile-link {
 	max-width: 12.5rem;
+	justify-content: flex-start;
 }
 
 .auth-profile-link span {
