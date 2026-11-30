@@ -338,14 +338,16 @@ body.tool-page {
 }
 
 .tools-caret {
+	display: inline-block;
 	font-size: 0.78em;
+	line-height: 1;
 	opacity: 0.9;
-	transform: translateY(-0.03em);
+	transform: translateY(1px);
 	transition: transform 180ms ease;
 }
 
 .tools-menu[open] .tools-caret {
-	transform: rotate(180deg) translateY(0.03em);
+	transform: translateY(1px) rotate(180deg);
 }
 
 .tools-menu-panel {
@@ -371,7 +373,8 @@ body.tool-page {
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.6rem;
-	padding: 0.45rem 0.5rem;
+	padding: 0.45rem 0.65rem 0.45rem 0.5rem;
+	box-sizing: border-box;
 	color: #c3ccd6;
 	font-size: 1rem;
 	font-family: inherit;
@@ -391,7 +394,7 @@ body.tool-page {
 .tools-menu-panel button:focus-visible {
 	color: #eef4fa;
 	background: rgb(238 244 250 / 0.08);
-	transform: translateX(1px);
+	transform: translateY(-1px);
 	filter: drop-shadow(0 0 0.65rem rgb(238 244 250 / 0.35));
 }
 
@@ -403,6 +406,11 @@ body.tool-page {
 }
 
 .external-arrow {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1ch;
+	margin-left: 0.2rem;
 	font-size: 0.95rem;
 	opacity: 0.92;
 	transition: transform 180ms ease;
@@ -412,7 +420,7 @@ body.tool-page {
 .tools-menu-panel a:focus-visible .external-arrow,
 .tools-menu-panel button:hover .external-arrow,
 .tools-menu-panel button:focus-visible .external-arrow {
-	transform: translate(1px, -1px);
+	transform: translateY(-1px);
 }
 
 .social-links {
