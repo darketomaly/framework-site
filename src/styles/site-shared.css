@@ -202,7 +202,8 @@ body.tool-page {
 	min-width: 9rem;
 }
 
-.auth-controls .tools-menu-panel a {
+.auth-controls .tools-menu-panel a,
+.auth-controls .tools-menu-panel button {
 	justify-content: space-between;
 }
 
@@ -364,7 +365,8 @@ body.tool-page {
 	animation: tools-menu-in 160ms ease-out;
 }
 
-.tools-menu-panel a {
+.tools-menu-panel a,
+.tools-menu-panel button {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -372,19 +374,29 @@ body.tool-page {
 	padding: 0.45rem 0.5rem;
 	color: #c3ccd6;
 	font-size: 1rem;
+	font-family: inherit;
+	line-height: inherit;
 	text-decoration: none;
+	text-align: left;
+	border: 0;
+	width: 100%;
+	background: transparent;
+	cursor: pointer;
 	transition: color 180ms ease, transform 180ms ease, filter 180ms ease, background-color 180ms ease;
 }
 
 .tools-menu-panel a:hover,
-.tools-menu-panel a:focus-visible {
+.tools-menu-panel a:focus-visible,
+.tools-menu-panel button:hover,
+.tools-menu-panel button:focus-visible {
 	color: #eef4fa;
 	background: rgb(238 244 250 / 0.08);
 	transform: translateX(1px);
 	filter: drop-shadow(0 0 0.65rem rgb(238 244 250 / 0.35));
 }
 
-.tools-menu-panel a:focus-visible {
+.tools-menu-panel a:focus-visible,
+.tools-menu-panel button:focus-visible {
 	outline: 2px solid rgb(238 244 250 / 0.7);
 	outline-offset: 1px;
 	border-radius: 2px;
@@ -397,7 +409,9 @@ body.tool-page {
 }
 
 .tools-menu-panel a:hover .external-arrow,
-.tools-menu-panel a:focus-visible .external-arrow {
+.tools-menu-panel a:focus-visible .external-arrow,
+.tools-menu-panel button:hover .external-arrow,
+.tools-menu-panel button:focus-visible .external-arrow {
 	transform: translate(1px, -1px);
 }
 
