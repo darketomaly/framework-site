@@ -56,3 +56,29 @@ Session API for sub-sites and iframe apps:
    - From a sub-site (for example `notes.darketomaly.com`), request:
      `fetch("https://darketomaly.com/api/auth/me", { credentials: "include" })`
    - Confirm response returns `{ authenticated: true, user: ... }`.
+
+## Notes cloud-sync release handoff
+
+### Repo-specific env focus
+
+- `framework-site` must share the same `AUTH_SESSION_SECRET` as `framework-backend`.
+- `AUTH_COOKIE_DOMAIN` should remain `.darketomaly.com` in production.
+- `AUTH_BASE_DOMAIN` should remain `darketomaly.com` in production.
+
+### Cross-repo deployment sequence
+
+1. Apply `framework-backend` notes migration (`20261130_notes_documents.sql`).
+2. Deploy `framework-backend` and verify `/v1/auth/session` + `/v1/notes/document`.
+3. Deploy `framework-site` (this repo) with matching auth secret/cookie domain settings.
+4. Deploy `notes` frontend.
+
+### Runtime checks from this repo's perspective
+
+- `GET /api/auth/me` still returns authenticated session payload on `darketomaly.com`.
+- Calls from `notes.darketomaly.com` include the shared cookie and resolve authenticated session.
+- Logout still clears shared cookie for all sub-sites.
+
+### Rollback guidance
+
+- If notes cloud sync fails, rollback backend/frontend first; keep this repo’s auth deployment unless auth is broken.
+- Do not rotate `AUTH_SESSION_SECRET` during incident rollback unless intentionally revoking all sessions.
