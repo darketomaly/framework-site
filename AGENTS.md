@@ -29,7 +29,7 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
 - `src/components/AuthControls.astro`
   - Global GitHub login/account-menu UI with modal auth trigger, session-aware header state, and explicit POST-based logout submission rendered as a plain action (no side-effectful logout link navigation or external-link arrow treatment).
 - `src/components/ToolEmbed.astro`
-  - Reusable tool-page embed wrapper (splash/loading state + iframe behavior), with optional URL-sync bridge for iframe tools via namespaced `postMessage` contracts, including host URL + title mirroring from iframe state.
+  - Reusable tool-page embed wrapper (splash/loading state + iframe behavior), with optional URL-sync bridge for iframe tools via namespaced `postMessage` contracts, including host URL + title mirroring from iframe state and optional title query-param synchronization for share/bookmark metadata.
 - `src/components/PlusCanvasBackground.astro`
   - Home-page background visual object.
 - `src/components/MouseRevealScript.astro`
@@ -37,7 +37,7 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
 - `src/components/ContactForm.astro`
   - Contact form UI + submission behavior.
 - `src/components/SeoHead.astro`
-  - Shared SEO/meta/schema output.
+  - Shared SEO/meta/schema output with overridable per-route metadata props.
 - `src/styles/site-shared.css`
   - Shared/base styles for global layout, header, auth controls, menu (including dropdown item/icon containment), social links, and scrollbars.
 - `src/styles/home.css`
@@ -54,10 +54,12 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
   - Signed token session/OAuth-state helpers and cookie option builders.
 - `src/lib/auth/token.ts`
   - Shared HMAC signing and verification helpers for auth tokens.
+- `src/lib/notes-tool-seo.ts`
+  - Notes tool metadata builder that derives per-link SEO title/OG URL from query params (`title`, `board`) while keeping a notes-specific description/image.
 - `src/pages/index.astro`
   - Home page composition using shared layout + home-specific objects.
 - `src/pages/tools/*.astro`
-  - Thin route files composed from shared layout + `ToolEmbed` (includes both `/tools/notes` and `/tools/note` aliases for notes embedding).
+  - Thin route files composed from shared layout + `ToolEmbed`; notes routes (`/tools/notes`, `/tools/note`) are runtime-rendered to emit query-aware SEO metadata for shared/bookmarked board links.
 - `src/pages/api/auth/github/login.ts`
   - Starts GitHub OAuth and persists signed anti-CSRF state.
 - `src/pages/api/auth/github/callback.ts`

@@ -11,9 +11,18 @@ import "../styles/site-shared.css";
 interface Props {
 	showBackLink?: boolean
 	bodyClass?: string
+	seo?: {
+		title?: string
+		socialTitle?: string
+		description?: string
+		socialDescription?: string
+		image?: string
+		canonicalUrl?: string
+		ogUrl?: string
+	}
 }
 
-const { showBackLink = false, bodyClass = "" } = Astro.props
+const { showBackLink = false, bodyClass = "", seo } = Astro.props
 ---
 
 <!DOCTYPE html>
@@ -24,7 +33,7 @@ const { showBackLink = false, bodyClass = "" } = Astro.props
 	<link rel="icon" type="image/x-icon" href="/favicon.ico" />
 	<meta name="generator" content={Astro.generator} />
 	<ClientRouter />
-	<SeoHead />
+	<SeoHead {...seo} />
 </head>
 <body class={bodyClass}>
 	<slot name="before-header" />

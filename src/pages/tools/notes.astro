@@ -1,14 +1,20 @@
 ---
+export const prerender = false;
+
+import { createNotesToolSeoMetadata } from "../../lib/notes-tool-seo";
 import ToolEmbed from "../../components/ToolEmbed.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
+
+const seo = createNotesToolSeoMetadata(Astro.url);
 ---
 
-<SiteLayout showBackLink={true} bodyClass="tool-page">
+<SiteLayout showBackLink={true} bodyClass="tool-page" seo={seo}>
 	<ToolEmbed
 		src="https://notes.darketomaly.com"
 		title="Darketomaly Notes"
 		urlSyncNamespace="notes-canvas-url-sync.v1"
 		urlSyncQueryParam="board"
+		urlSyncTitleQueryParam="title"
 		urlSyncAllowedOrigin="https://notes.darketomaly.com"
 	/>
 </SiteLayout>
