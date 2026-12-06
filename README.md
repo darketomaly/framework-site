@@ -37,7 +37,7 @@ Session API for sub-sites and iframe apps:
 - Notes tool embeds now mirror board deep-links through URL state using `?board=<boardId>`.
 - Parent page (`darketomaly.com/tools/notes` or `/tools/note`) forwards host URL board changes to the notes iframe and mirrors iframe board changes back into host URL.
 - Parent page also mirrors iframe-provided notes page titles into both `document.title` and URL state (`?title=<boardTitle>`) so bookmarks and shared links preserve active group/canvas names.
-- Parent page now also mirrors optional notes sharing context (`?workspaceId=<id>&ownerUserId=<id>`) between host URL and iframe so scoped collaboration links remain stable while navigating.
+- Parent page URL sync is board/title only; legacy `workspaceId`/`ownerUserId` query params are stripped from host URL during sync updates.
 - Notes tool routes are runtime-rendered and emit notes-specific Open Graph metadata from the current URL query state; links shared from `/tools/notes` now resolve to notes-specific previews instead of the default site profile thumbnail.
 - Sync uses namespaced `postMessage` payloads under `notes-canvas-url-sync.v1` and is origin-restricted to `https://notes.darketomaly.com`.
 
