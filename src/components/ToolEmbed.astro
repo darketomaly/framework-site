@@ -171,6 +171,12 @@ const {
 					return;
 				}
 
+				const pageTitle =
+					typeof payload.pageTitle === "string" ? payload.pageTitle.trim() : "";
+				if (pageTitle.length > 0) {
+					document.title = pageTitle;
+				}
+
 				const kind = typeof payload.kind === "string" ? payload.kind : "";
 				if (kind === "ready") {
 					const boardId = parseBoardIdFromLocation(new URL(window.location.href), queryParam);
