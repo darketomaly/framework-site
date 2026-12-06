@@ -7,6 +7,8 @@ interface Props {
 	urlSyncNamespace?: string
 	urlSyncQueryParam?: string
 	urlSyncTitleQueryParam?: string
+	urlSyncWorkspaceQueryParam?: string
+	urlSyncOwnerQueryParam?: string
 	urlSyncAllowedOrigin?: string
 }
 
@@ -16,6 +18,8 @@ const {
 	urlSyncNamespace,
 	urlSyncQueryParam,
 	urlSyncTitleQueryParam,
+	urlSyncWorkspaceQueryParam,
+	urlSyncOwnerQueryParam,
 	urlSyncAllowedOrigin,
 } = Astro.props
 ---
@@ -26,6 +30,8 @@ const {
 	data-tool-url-sync-namespace={urlSyncNamespace}
 	data-tool-url-sync-query-param={urlSyncNamespace ? (urlSyncQueryParam ?? "board") : undefined}
 	data-tool-url-sync-title-query-param={urlSyncNamespace ? (urlSyncTitleQueryParam ?? "title") : undefined}
+	data-tool-url-sync-workspace-query-param={urlSyncNamespace ? (urlSyncWorkspaceQueryParam ?? "workspaceId") : undefined}
+	data-tool-url-sync-owner-query-param={urlSyncNamespace ? (urlSyncOwnerQueryParam ?? "ownerUserId") : undefined}
 	data-tool-url-sync-origin={urlSyncNamespace ? urlSyncAllowedOrigin : undefined}
 >
 	<div class="tool-splash" data-tool-splash aria-hidden="true">
@@ -46,6 +52,8 @@ const {
 <script>
 	const DEFAULT_URL_SYNC_QUERY_PARAM = "board";
 	const DEFAULT_URL_SYNC_TITLE_QUERY_PARAM = "title";
+	const DEFAULT_URL_SYNC_WORKSPACE_QUERY_PARAM = "workspaceId";
+	const DEFAULT_URL_SYNC_OWNER_QUERY_PARAM = "ownerUserId";
 	const MAX_URL_TITLE_LENGTH = 120;
 
 	const normalizeBoardId = (value) => {
@@ -76,6 +84,49 @@ const {
 		if (!normalized) return null;
 		if (normalized.length <= MAX_URL_TITLE_LENGTH) return normalized;
 		return `${normalized.slice(0, MAX_URL_TITLE_LENGTH - 1).trimEnd()}…`;
+	};
+
+	const normalizeWorkspaceId = (value) => {
+		if (typeof value !== "string") return null;
+		const normalized = value.trim();
+		return normalized.length > 0 ? normalized : null;
+	};
+
+	const normalizeOwnerUserId = (value) => {
+		if (typeof value === "number") {
+			if (!Number.isInteger(value) || value <= 0) return null;
+			return String(value);
+		}
+		if (typeof value !== "string") return null;
+		const normalized = value.trim();
+		return /^[1-9]\d*$/.test(normalized) ? normalized : null;
+	};
+
+	const parsePersistenceContextFromLocation = (
+		locationLike,
+		workspaceQueryParam,
+		ownerQueryParam,
+	) => ({
+		workspaceId: normalizeWorkspaceId(locationLike.searchParams.get(workspaceQueryParam)),
+		ownerUserId: normalizeOwnerUserId(locationLike.searchParams.get(ownerQueryParam)),
+	});
+
+	const applyPersistenceContextToUrl = (
+		url,
+		context,
+		workspaceQueryParam,
+		ownerQueryParam,
+	) => {
+		if (context.workspaceId) {
+			url.searchParams.set(workspaceQueryParam, context.workspaceId);
+		} else {
+			url.searchParams.delete(workspaceQueryParam);
+		}
+		if (context.ownerUserId) {
+			url.searchParams.set(ownerQueryParam, context.ownerUserId);
+		} else {
+			url.searchParams.delete(ownerQueryParam);
+		}
 	};
 
 	const initToolSplash = () => {
@@ -132,18 +183,36 @@ const {
 			const titleQueryParam =
 				embedMain.dataset.toolUrlSyncTitleQueryParam?.trim() ||
 				DEFAULT_URL_SYNC_TITLE_QUERY_PARAM;
+			const workspaceQueryParam =
+				embedMain.dataset.toolUrlSyncWorkspaceQueryParam?.trim() ||
+				DEFAULT_URL_SYNC_WORKSPACE_QUERY_PARAM;
+			const ownerQueryParam =
+				embedMain.dataset.toolUrlSyncOwnerQueryParam?.trim() ||
+				DEFAULT_URL_SYNC_OWNER_QUERY_PARAM;
 
 			let frameOrigin = embedMain.dataset.toolUrlSyncOrigin?.trim() || "";
 			const resolveFrameUrl = () => new URL(frame.src, window.location.href);
-			const syncBoardToFrameSrc = () => {
-				const currentBoardId = parseBoardIdFromLocation(
-					new URL(window.location.href),
-					queryParam,
+			const getCurrentUrl = () => new URL(window.location.href);
+			const syncHostContextToFrameSrc = () => {
+				const currentUrl = getCurrentUrl();
+				const currentBoardId = parseBoardIdFromLocation(currentUrl, queryParam);
+				const currentPersistenceContext = parsePersistenceContextFromLocation(
+					currentUrl,
+					workspaceQueryParam,
+					ownerQueryParam,
 				);
 				const nextFrameUrl = resolveFrameUrl();
 				if (currentBoardId) {
 					nextFrameUrl.searchParams.set(queryParam, currentBoardId);
+				} else {
+					nextFrameUrl.searchParams.delete(queryParam);
 				}
+				applyPersistenceContextToUrl(
+					nextFrameUrl,
+					currentPersistenceContext,
+					workspaceQueryParam,
+					ownerQueryParam,
+				);
 				const nextFrameHref = nextFrameUrl.toString();
 				if (nextFrameHref !== frame.src) {
 					frame.src = nextFrameHref;
@@ -153,11 +222,16 @@ const {
 				}
 			};
 
-			syncBoardToFrameSrc();
+			syncHostContextToFrameSrc();
 
-			const postBoardToFrame = (boardId) => {
+			const postBoardAndContextToFrame = (boardId) => {
 				const normalizedBoardId = normalizeBoardId(boardId);
-				if (!normalizedBoardId || !frame.contentWindow) {
+				const persistenceContext = parsePersistenceContextFromLocation(
+					getCurrentUrl(),
+					workspaceQueryParam,
+					ownerQueryParam,
+				);
+				if (!frame.contentWindow) {
 					return;
 				}
 				frame.contentWindow.postMessage(
@@ -165,6 +239,8 @@ const {
 						namespace,
 						kind: "set-board",
 						boardId: normalizedBoardId,
+						workspaceId: persistenceContext.workspaceId,
+						ownerUserId: persistenceContext.ownerUserId,
 					},
 					frameOrigin || "*",
 				);
@@ -193,37 +269,83 @@ const {
 				if (pageTitle.length > 0) {
 					document.title = pageTitle;
 				}
+				const payloadPersistenceContext = {
+					workspaceId: normalizeWorkspaceId(payload.workspaceId),
+					ownerUserId: normalizeOwnerUserId(payload.ownerUserId),
+				};
 
 				const kind = typeof payload.kind === "string" ? payload.kind : "";
 				if (kind === "ready") {
+					const currentUrl = getCurrentUrl();
+					const currentContext = parsePersistenceContextFromLocation(
+						currentUrl,
+						workspaceQueryParam,
+						ownerQueryParam,
+					);
+					let shouldReplaceState = false;
+					if (
+						currentContext.workspaceId !== payloadPersistenceContext.workspaceId ||
+						currentContext.ownerUserId !== payloadPersistenceContext.ownerUserId
+					) {
+						applyPersistenceContextToUrl(
+							currentUrl,
+							payloadPersistenceContext,
+							workspaceQueryParam,
+							ownerQueryParam,
+						);
+						shouldReplaceState = true;
+					}
 					if (normalizedPageTitle) {
-						const currentUrl = new URL(window.location.href);
 						const currentTitle = normalizeUrlTitle(
 							currentUrl.searchParams.get(titleQueryParam),
 						);
 						if (currentTitle !== normalizedPageTitle) {
 							currentUrl.searchParams.set(titleQueryParam, normalizedPageTitle);
-							window.history.replaceState(window.history.state, "", currentUrl.toString());
+							shouldReplaceState = true;
 						}
 					}
-					const boardId = parseBoardIdFromLocation(new URL(window.location.href), queryParam);
-					if (boardId) {
-						postBoardToFrame(boardId);
+					if (shouldReplaceState) {
+						window.history.replaceState(window.history.state, "", currentUrl.toString());
 					}
+					const boardId = parseBoardIdFromLocation(currentUrl, queryParam);
+					postBoardAndContextToFrame(boardId);
 					return;
 				}
 
 				if (kind === "title-changed") {
+					const currentUrl = getCurrentUrl();
+					let shouldReplaceState = false;
+					const currentContext = parsePersistenceContextFromLocation(
+						currentUrl,
+						workspaceQueryParam,
+						ownerQueryParam,
+					);
+					if (
+						currentContext.workspaceId !== payloadPersistenceContext.workspaceId ||
+						currentContext.ownerUserId !== payloadPersistenceContext.ownerUserId
+					) {
+						applyPersistenceContextToUrl(
+							currentUrl,
+							payloadPersistenceContext,
+							workspaceQueryParam,
+							ownerQueryParam,
+						);
+						shouldReplaceState = true;
+					}
 					if (!normalizedPageTitle) {
+						if (shouldReplaceState) {
+							window.history.replaceState(window.history.state, "", currentUrl.toString());
+						}
 						return;
 					}
-					const currentUrl = new URL(window.location.href);
 					const currentTitle = normalizeUrlTitle(currentUrl.searchParams.get(titleQueryParam));
-					if (currentTitle === normalizedPageTitle) {
-						return;
+					if (currentTitle !== normalizedPageTitle) {
+						currentUrl.searchParams.set(titleQueryParam, normalizedPageTitle);
+						shouldReplaceState = true;
 					}
-					currentUrl.searchParams.set(titleQueryParam, normalizedPageTitle);
-					window.history.replaceState(window.history.state, "", currentUrl.toString());
+					if (shouldReplaceState) {
+						window.history.replaceState(window.history.state, "", currentUrl.toString());
+					}
 					return;
 				}
 
@@ -231,36 +353,45 @@ const {
 					return;
 				}
 				const changedBoardId = normalizeBoardId(payload.boardId);
-				if (!changedBoardId) {
-					return;
-				}
-
-				const currentUrl = new URL(window.location.href);
+				const currentUrl = getCurrentUrl();
+				let shouldReplaceState = false;
 				const currentBoardId = parseBoardIdFromLocation(currentUrl, queryParam);
-				if (currentBoardId === changedBoardId) {
-					if (!normalizedPageTitle) {
-						return;
-					}
-					const currentTitle = normalizeUrlTitle(currentUrl.searchParams.get(titleQueryParam));
-					if (currentTitle === normalizedPageTitle) {
-						return;
-					}
-					currentUrl.searchParams.set(titleQueryParam, normalizedPageTitle);
-					window.history.replaceState(window.history.state, "", currentUrl.toString());
-					return;
+				if (changedBoardId && currentBoardId !== changedBoardId) {
+					currentUrl.searchParams.set(queryParam, changedBoardId);
+					shouldReplaceState = true;
 				}
-				currentUrl.searchParams.set(queryParam, changedBoardId);
 				if (normalizedPageTitle) {
-					currentUrl.searchParams.set(titleQueryParam, normalizedPageTitle);
+					const currentTitle = normalizeUrlTitle(currentUrl.searchParams.get(titleQueryParam));
+					if (currentTitle !== normalizedPageTitle) {
+						currentUrl.searchParams.set(titleQueryParam, normalizedPageTitle);
+						shouldReplaceState = true;
+					}
 				}
-				window.history.replaceState(window.history.state, "", currentUrl.toString());
+				const currentContext = parsePersistenceContextFromLocation(
+					currentUrl,
+					workspaceQueryParam,
+					ownerQueryParam,
+				);
+				if (
+					currentContext.workspaceId !== payloadPersistenceContext.workspaceId ||
+					currentContext.ownerUserId !== payloadPersistenceContext.ownerUserId
+				) {
+					applyPersistenceContextToUrl(
+						currentUrl,
+						payloadPersistenceContext,
+						workspaceQueryParam,
+						ownerQueryParam,
+					);
+					shouldReplaceState = true;
+				}
+				if (shouldReplaceState) {
+					window.history.replaceState(window.history.state, "", currentUrl.toString());
+				}
 			};
 
 			const onHostPopState = () => {
-				const boardId = parseBoardIdFromLocation(new URL(window.location.href), queryParam);
-				if (boardId) {
-					postBoardToFrame(boardId);
-				}
+				const boardId = parseBoardIdFromLocation(getCurrentUrl(), queryParam);
+				postBoardAndContextToFrame(boardId);
 			};
 
 			window.addEventListener("message", onFrameMessage);
