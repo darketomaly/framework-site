@@ -32,6 +32,12 @@ Session API for sub-sites and iframe apps:
 - `GET /api/auth/logout?returnTo=<path-or-url>` clears session and redirects.
 - `POST /api/auth/logout` with `credentials: "include"` clears the shared session cookie.
 
+## Notes embed URL sync (`/tools/notes` and `/tools/note`)
+
+- Notes tool embeds now mirror board deep-links through URL state using `?board=<boardId>`.
+- Parent page (`darketomaly.com/tools/notes` or `/tools/note`) forwards host URL board changes to the notes iframe and mirrors iframe board changes back into host URL.
+- Sync uses namespaced `postMessage` payloads under `notes-canvas-url-sync.v1` and is origin-restricted to `https://notes.darketomaly.com`.
+
 ## Prompt 2: deployment checklist (GitHub OAuth + production hardening)
 
 1. Create/update a GitHub OAuth App:

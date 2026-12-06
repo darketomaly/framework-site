@@ -29,7 +29,7 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
 - `src/components/AuthControls.astro`
   - Global GitHub login/account-menu UI with modal auth trigger, session-aware header state, and explicit POST-based logout submission rendered as a plain action (no side-effectful logout link navigation or external-link arrow treatment).
 - `src/components/ToolEmbed.astro`
-  - Reusable tool-page embed wrapper (splash/loading state + iframe behavior).
+  - Reusable tool-page embed wrapper (splash/loading state + iframe behavior), with optional URL-sync bridge for iframe tools via namespaced `postMessage` contracts.
 - `src/components/PlusCanvasBackground.astro`
   - Home-page background visual object.
 - `src/components/MouseRevealScript.astro`
@@ -57,7 +57,7 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
 - `src/pages/index.astro`
   - Home page composition using shared layout + home-specific objects.
 - `src/pages/tools/*.astro`
-  - Thin route files composed from shared layout + `ToolEmbed`.
+  - Thin route files composed from shared layout + `ToolEmbed` (includes both `/tools/notes` and `/tools/note` aliases for notes embedding).
 - `src/pages/api/auth/github/login.ts`
   - Starts GitHub OAuth and persists signed anti-CSRF state.
 - `src/pages/api/auth/github/callback.ts`

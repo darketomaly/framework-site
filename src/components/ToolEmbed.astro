@@ -4,12 +4,27 @@ import "../styles/tool-embed.css";
 interface Props {
 	src: string
 	title: string
+	urlSyncNamespace?: string
+	urlSyncQueryParam?: string
+	urlSyncAllowedOrigin?: string
 }
 
-const { src, title } = Astro.props
+const {
+	src,
+	title,
+	urlSyncNamespace,
+	urlSyncQueryParam,
+	urlSyncAllowedOrigin,
+} = Astro.props
 ---
 
-<main class="embed-main" data-tool-embed>
+<main
+	class="embed-main"
+	data-tool-embed
+	data-tool-url-sync-namespace={urlSyncNamespace}
+	data-tool-url-sync-query-param={urlSyncNamespace ? (urlSyncQueryParam ?? "board") : undefined}
+	data-tool-url-sync-origin={urlSyncNamespace ? urlSyncAllowedOrigin : undefined}
+>
 	<div class="tool-splash" data-tool-splash aria-hidden="true">
 		<img src="/logo.png" alt="" />
 		<div class="splash-progress">
@@ -26,47 +41,175 @@ const { src, title } = Astro.props
 </main>
 
 <script>
+	const DEFAULT_URL_SYNC_QUERY_PARAM = "board";
+
+	const normalizeBoardId = (value) => {
+		if (typeof value !== "string") return null;
+		const normalized = value.trim();
+		return normalized.length > 0 ? normalized : null;
+	};
+
+	const parseBoardIdFromLocation = (locationLike, queryParam) => {
+		const queryBoardId = normalizeBoardId(locationLike.searchParams.get(queryParam));
+		if (queryBoardId) return queryBoardId;
+
+		const rawHash = locationLike.hash.startsWith("#")
+			? locationLike.hash.slice(1)
+			: locationLike.hash;
+		if (!rawHash) return null;
+
+		const hashQuery = rawHash.startsWith("?") ? rawHash.slice(1) : rawHash;
+		const hashBoardId = normalizeBoardId(new URLSearchParams(hashQuery).get(queryParam));
+		if (hashBoardId) return hashBoardId;
+
+		return rawHash.includes("=") ? null : normalizeBoardId(rawHash);
+	};
+
 	const initToolSplash = () => {
 		document.querySelectorAll("[data-tool-embed]").forEach((embedMain) => {
-			if (!(embedMain instanceof HTMLElement) || embedMain.dataset.splashInit === "1") return;
+			if (!(embedMain instanceof HTMLElement)) return;
 			const splash = embedMain.querySelector("[data-tool-splash]");
 			const frame = embedMain.querySelector("[data-tool-frame]");
 			if (!(splash instanceof HTMLElement) || !(frame instanceof HTMLIFrameElement)) return;
 
-			embedMain.dataset.splashInit = "1";
-			let revealed = false;
-			let fallbackTimer = 0;
-			const minSplashMs = 1000;
-			const startedAt = performance.now();
+			if (embedMain.dataset.splashInit !== "1") {
+				embedMain.dataset.splashInit = "1";
+				let revealed = false;
+				let fallbackTimer = 0;
+				const minSplashMs = 1000;
+				const startedAt = performance.now();
 
-			const reveal = () => {
-				if (revealed) return;
-				const elapsed = performance.now() - startedAt;
-				if (elapsed < minSplashMs) {
-					window.setTimeout(reveal, minSplashMs - elapsed);
+				const reveal = () => {
+					if (revealed) return;
+					const elapsed = performance.now() - startedAt;
+					if (elapsed < minSplashMs) {
+						window.setTimeout(reveal, minSplashMs - elapsed);
+						return;
+					}
+
+					revealed = true;
+					if (fallbackTimer) clearTimeout(fallbackTimer);
+					embedMain.classList.add("is-loaded");
+					splash.addEventListener("transitionend", () => {
+						splash.setAttribute("hidden", "");
+					}, { once: true });
+				};
+
+				frame.addEventListener("load", () => {
+					requestAnimationFrame(() => requestAnimationFrame(reveal));
+				}, { once: true });
+
+				try {
+					const state = frame.contentDocument && frame.contentDocument.readyState;
+					if (state === "interactive" || state === "complete") {
+						requestAnimationFrame(() => requestAnimationFrame(reveal));
+					}
+				} catch {}
+
+				fallbackTimer = window.setTimeout(reveal, 12000);
+			}
+
+			if (embedMain.dataset.urlSyncInit === "1") return;
+			const namespace = embedMain.dataset.toolUrlSyncNamespace?.trim() ?? "";
+			if (!namespace) return;
+
+			embedMain.dataset.urlSyncInit = "1";
+			const queryParam =
+				embedMain.dataset.toolUrlSyncQueryParam?.trim() || DEFAULT_URL_SYNC_QUERY_PARAM;
+
+			let frameOrigin = embedMain.dataset.toolUrlSyncOrigin?.trim() || "";
+			const resolveFrameUrl = () => new URL(frame.src, window.location.href);
+			const syncBoardToFrameSrc = () => {
+				const currentBoardId = parseBoardIdFromLocation(
+					new URL(window.location.href),
+					queryParam,
+				);
+				const nextFrameUrl = resolveFrameUrl();
+				if (currentBoardId) {
+					nextFrameUrl.searchParams.set(queryParam, currentBoardId);
+				}
+				const nextFrameHref = nextFrameUrl.toString();
+				if (nextFrameHref !== frame.src) {
+					frame.src = nextFrameHref;
+				}
+				if (!frameOrigin) {
+					frameOrigin = nextFrameUrl.origin;
+				}
+			};
+
+			syncBoardToFrameSrc();
+
+			const postBoardToFrame = (boardId) => {
+				const normalizedBoardId = normalizeBoardId(boardId);
+				if (!normalizedBoardId || !frame.contentWindow) {
+					return;
+				}
+				frame.contentWindow.postMessage(
+					{
+						namespace,
+						kind: "set-board",
+						boardId: normalizedBoardId,
+					},
+					frameOrigin || "*",
+				);
+			};
+
+			const onFrameMessage = (event) => {
+				if (event.source !== frame.contentWindow) {
+					return;
+				}
+				if (frameOrigin && frameOrigin !== "*" && event.origin !== frameOrigin) {
+					return;
+				}
+				const payload = event.data;
+				if (!payload || typeof payload !== "object") {
+					return;
+				}
+				const payloadNamespace =
+					typeof payload.namespace === "string" ? payload.namespace : "";
+				if (payloadNamespace !== namespace) {
 					return;
 				}
 
-				revealed = true;
-				if (fallbackTimer) clearTimeout(fallbackTimer);
-				embedMain.classList.add("is-loaded");
-				splash.addEventListener("transitionend", () => {
-					splash.setAttribute("hidden", "");
-				}, { once: true });
+				const kind = typeof payload.kind === "string" ? payload.kind : "";
+				if (kind === "ready") {
+					const boardId = parseBoardIdFromLocation(new URL(window.location.href), queryParam);
+					if (boardId) {
+						postBoardToFrame(boardId);
+					}
+					return;
+				}
+
+				if (kind !== "board-changed") {
+					return;
+				}
+				const changedBoardId = normalizeBoardId(payload.boardId);
+				if (!changedBoardId) {
+					return;
+				}
+
+				const currentUrl = new URL(window.location.href);
+				const currentBoardId = parseBoardIdFromLocation(currentUrl, queryParam);
+				if (currentBoardId === changedBoardId) {
+					return;
+				}
+				currentUrl.searchParams.set(queryParam, changedBoardId);
+				window.history.replaceState(window.history.state, "", currentUrl.toString());
 			};
 
-			frame.addEventListener("load", () => {
-				requestAnimationFrame(() => requestAnimationFrame(reveal));
-			}, { once: true });
-
-			try {
-				const state = frame.contentDocument && frame.contentDocument.readyState;
-				if (state === "interactive" || state === "complete") {
-					requestAnimationFrame(() => requestAnimationFrame(reveal));
+			const onHostPopState = () => {
+				const boardId = parseBoardIdFromLocation(new URL(window.location.href), queryParam);
+				if (boardId) {
+					postBoardToFrame(boardId);
 				}
-			} catch {}
+			};
 
-			fallbackTimer = window.setTimeout(reveal, 12000);
+			window.addEventListener("message", onFrameMessage);
+			window.addEventListener("popstate", onHostPopState);
+			document.addEventListener("astro:before-preparation", () => {
+				window.removeEventListener("message", onFrameMessage);
+				window.removeEventListener("popstate", onHostPopState);
+			}, { once: true });
 		});
 	};
 

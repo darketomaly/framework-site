@@ -4,5 +4,11 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 ---
 
 <SiteLayout showBackLink={true} bodyClass="tool-page">
-	<ToolEmbed src="https://notes.darketomaly.com" title="Darketomaly Notes" />
+	<ToolEmbed
+		src="https://notes.darketomaly.com"
+		title="Darketomaly Notes"
+		urlSyncNamespace="notes-canvas-url-sync.v1"
+		urlSyncQueryParam="board"
+		urlSyncAllowedOrigin="https://notes.darketomaly.com"
+	/>
 </SiteLayout>
