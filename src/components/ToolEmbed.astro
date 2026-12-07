@@ -146,12 +146,21 @@ const {
 			const syncHostContextToFrameSrc = () => {
 				const currentUrl = getCurrentUrl();
 				const currentBoardId = parseBoardIdFromLocation(currentUrl, queryParam);
+				const currentTitle = normalizeUrlTitle(
+					currentUrl.searchParams.get(titleQueryParam),
+				);
 				const nextFrameUrl = resolveFrameUrl();
 				if (currentBoardId) {
 					nextFrameUrl.searchParams.set(queryParam, currentBoardId);
 				} else {
 					nextFrameUrl.searchParams.delete(queryParam);
 				}
+				if (currentTitle) {
+					nextFrameUrl.searchParams.set(titleQueryParam, currentTitle);
+				} else {
+					nextFrameUrl.searchParams.delete(titleQueryParam);
+				}
+				stripLegacyPersistenceContextQuery(nextFrameUrl);
 				const nextFrameHref = nextFrameUrl.toString();
 				if (nextFrameHref !== frame.src) {
 					frame.src = nextFrameHref;
