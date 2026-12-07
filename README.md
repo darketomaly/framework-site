@@ -41,7 +41,7 @@ Session API for sub-sites and iframe apps:
 - Notes tool routes are runtime-rendered and emit notes-specific Open Graph metadata from the current URL query state; links shared from `/tools/notes` now resolve to notes-specific previews instead of the default site profile thumbnail.
 - Sync uses namespaced `postMessage` payloads under `notes-canvas-url-sync.v1` and is origin-restricted to `https://notes.darketomaly.com`.
 
-## Prompt 2: deployment checklist (GitHub OAuth + production hardening)
+## GitHub OAuth deployment checklist (production hardening)
 
 1. Create/update a GitHub OAuth App:
    - Homepage URL: `https://darketomaly.com`
@@ -76,8 +76,8 @@ Session API for sub-sites and iframe apps:
 
 ### Cross-repo deployment sequence
 
-1. Apply `framework-backend` notes migration (`20261130_notes_documents.sql`).
-2. Deploy `framework-backend` and verify `/v1/auth/session` + `/v1/notes/document`.
+1. Apply `framework-backend` notes migrations (`20261130_notes_documents.sql`, `20261201_notes_sharing_foundation.sql`, `20261206_notes_sharing_stage3_data_foundation.sql`, `20261207_notes_board_index_foundation.sql`).
+2. Deploy `framework-backend` and verify `/v1/auth/session`, `/v1/notes/document`, `/v1/notes/share/grants`, and `/v1/notes/share/resolve-board-link`.
 3. Deploy `framework-site` (this repo) with matching auth secret/cookie domain settings.
 4. Deploy `notes` frontend.
 
@@ -85,6 +85,7 @@ Session API for sub-sites and iframe apps:
 
 - `GET /api/auth/me` still returns authenticated session payload on `darketomaly.com`.
 - Calls from `notes.darketomaly.com` include the shared cookie and resolve authenticated session.
+- Notes embed host URL round-trips board/title with no `workspaceId`/`ownerUserId` query propagation.
 - Logout still clears shared cookie for all sub-sites.
 
 ### Rollback guidance
