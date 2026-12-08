@@ -36,6 +36,8 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
   - Home-page pointer reveal behavior.
 - `src/components/ContactForm.astro`
   - Contact form UI + direct submission to `https://api.darketomaly.com/contact`; the backend endpoint must apply its `Website` CORS policy so browsers can read success and error responses.
+- Sibling `framework-backend`: `src/Integrations/ContactEmailTemplate.cs` and `src/Integrations/EmailTemplates/*.html`
+  - Contact email rendering is separate from SMTP2GO delivery. Embedded HTML templates own the layout, email-safe inline styles, optional logo, and Rajdhani web font with Arial/sans-serif fallback for clients that block custom fonts.
 - `src/components/SeoHead.astro`
   - Shared SEO/meta/schema output with overridable per-route metadata props.
 - `src/styles/site-shared.css`
