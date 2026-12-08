@@ -35,7 +35,7 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
 - `src/components/MouseRevealScript.astro`
   - Home-page pointer reveal behavior.
 - `src/components/ContactForm.astro`
-  - Contact form UI + submission behavior.
+  - Contact form UI + direct submission to `https://api.darketomaly.com/contact`; the backend endpoint must apply its `Website` CORS policy so browsers can read success and error responses.
 - `src/components/SeoHead.astro`
   - Shared SEO/meta/schema output with overridable per-route metadata props.
 - `src/styles/site-shared.css`
