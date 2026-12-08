@@ -30,7 +30,9 @@ Session API for sub-sites and iframe apps:
 
 - `GET /api/auth/me` with `credentials: "include"` returns `{ authenticated: false }` or `{ authenticated: true, user }`.
 - `GET /api/auth/logout?returnTo=<path-or-url>` clears session and redirects.
-- `POST /api/auth/logout` with `credentials: "include"` clears the shared session cookie.
+- `POST /api/auth/logout` with `credentials: "include"`, `Content-Type: application/json`, and body `{}` clears the shared session cookie.
+
+Logout uses an explicit JSON POST so Astro does not treat it as a cross-origin form submission when HTTPS terminates at a reverse proxy. Astro's origin checking remains enabled.
 
 ## Notes embed URL sync (`/tools/notes` and `/tools/note`)
 

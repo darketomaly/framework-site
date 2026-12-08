@@ -163,6 +163,8 @@ import { siGithub } from "simple-icons";
 						method: "POST",
 						credentials: "include",
 						cache: "no-store",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({}),
 					});
 					if (!response.ok) {
 						throw new Error(`Logout request failed with status ${response.status}.`);
