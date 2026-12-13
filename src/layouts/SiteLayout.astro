@@ -11,6 +11,7 @@ import "../styles/site-shared.css";
 interface Props {
 	showBackLink?: boolean
 	bodyClass?: string
+	viewportFitCover?: boolean
 	seo?: {
 		title?: string
 		socialTitle?: string
@@ -22,14 +23,14 @@ interface Props {
 	}
 }
 
-const { showBackLink = false, bodyClass = "", seo } = Astro.props
+const { showBackLink = false, bodyClass = "", viewportFitCover = false, seo } = Astro.props
 ---
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
 	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width" />
+	<meta name="viewport" content={viewportFitCover ? "width=device-width, initial-scale=1, viewport-fit=cover" : "width=device-width"} />
 	<link rel="icon" type="image/x-icon" href="/favicon.ico" />
 	<meta name="generator" content={Astro.generator} />
 	<ClientRouter />

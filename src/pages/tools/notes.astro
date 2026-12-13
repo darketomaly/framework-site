@@ -8,7 +8,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 const seo = createNotesToolSeoMetadata(Astro.url);
 ---
 
-<SiteLayout showBackLink={true} bodyClass="tool-page" seo={seo}>
+<SiteLayout showBackLink={true} bodyClass="tool-page notes-tool-page" viewportFitCover={true} seo={seo}>
 	<ToolEmbed
 		src="https://notes.darketomaly.com"
 		title="Darketomaly Notes"
