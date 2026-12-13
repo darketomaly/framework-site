@@ -4,6 +4,7 @@ import "../styles/tool-embed.css";
 interface Props {
 	src: string
 	title: string
+	allowClipboardWrite?: boolean
 	urlSyncNamespace?: string
 	urlSyncQueryParam?: string
 	urlSyncTitleQueryParam?: string
@@ -13,6 +14,7 @@ interface Props {
 const {
 	src,
 	title,
+	allowClipboardWrite = false,
 	urlSyncNamespace,
 	urlSyncQueryParam,
 	urlSyncTitleQueryParam,
@@ -38,6 +40,7 @@ const {
 		data-tool-frame
 		src={src}
 		title={title}
+		allow={allowClipboardWrite ? "clipboard-write 'src'" : undefined}
 		loading="eager"
 		referrerpolicy="strict-origin-when-cross-origin"
 	></iframe>

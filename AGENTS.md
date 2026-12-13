@@ -30,6 +30,7 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
   - Global GitHub login/account-menu UI with modal auth trigger, session-aware header state, and explicit JSON POST-based logout submission compatible with HTTPS-terminating reverse proxies, rendered as a plain action (no side-effectful logout link navigation or external-link arrow treatment).
 - `src/components/ToolEmbed.astro`
   - Reusable tool-page embed wrapper (splash/loading state + iframe behavior), with optional URL-sync bridge for iframe tools via namespaced `postMessage` contracts, including host URL/title mirroring for board deep-links.
+  - Optional `allowClipboardWrite` defaults off. Only the Notes routes opt in to `clipboard-write 'src'`, allowing their user-triggered copy-link button across origins without granting clipboard read or changing other tool embeds.
 - `src/components/PlusCanvasBackground.astro`
   - Home-page background visual object.
 - `src/components/MouseRevealScript.astro`
@@ -106,7 +107,7 @@ Compose shared layout with focused objects (background, scripts, feature compone
 
 ## Notes iframe verification
 
-Companion `notes\tests\framework-host.e2e.ts` verifies the actual built `ToolEmbed` HTML/bundled script, rather than only a simplified host mock. It covers board/title/deep-link sync, legacy scope-hint stripping, focused saving/refresh, host popstate and denied shared-link -> in-place own Home. The fixture rewrites only the Notes origin and mocks host auth/Notes APIs; it does not verify production OAuth/cross-domain cookies or Railway networking. Stable iframe `performance.timeOrigin` and no additional Notes document request prove retention; history URL-change events are not reloads.
+Companion `notes\tests\framework-host.e2e.ts` verifies the actual built `ToolEmbed` HTML/bundled script, rather than only a simplified host mock. It covers board/title/deep-link sync, legacy scope-hint stripping, focused saving/refresh, host popstate, copy-link feedback and denied shared-link -> in-place own Home. Native iframe policy assertions require clipboard write to be allowed and clipboard read to remain denied; a browser-only write mock avoids changing the shared machine's system clipboard. The fixture rewrites only the Notes origin and mocks host auth/Notes APIs; it does not verify production OAuth/cross-domain cookies or Railway networking. Stable iframe `performance.timeOrigin` and no additional Notes document request prove retention; history URL-change events are not reloads.
 
 From this repository, build and start a separately owned loopback server (background when using agent tools):
 
@@ -129,7 +130,7 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
-The variable also enables those two cases in the full Notes suite; without it they explicitly skip. Stop only the owned site helper when verification ends. 2F.3's site production build and both cases pass without a site runtime/dependency change. The site's runtime npm audit still reports **seven package findings (four moderate, three high)** across older Astro/CSS-selector, undici, Vite and Zod dependencies. These advisory entries are not verified application exploits; supported targeted remediation and renewed build/host checks remain production-readiness work, not an automatic forced downgrade. The companion `Live sync plan.md` owns the complete handoff; live transport is not started.
+The variable also enables those two cases in the full Notes suite; without it they explicitly skip. Stop only the owned site helper when verification ends. Deploy the site with Notes when adding the copy-link button: the host must delegate clipboard write or browsers can reject it in the cross-origin frame. No dependency/configuration change is required. The site's runtime npm audit still reports **seven package findings (four moderate, three high)** across older Astro/CSS-selector, undici, Vite and Zod dependencies. These advisory entries are not verified application exploits; supported targeted remediation and renewed build/host checks remain production-readiness work, not an automatic forced downgrade. The companion `Live sync plan.md` owns the complete handoff; live transport is not started.
 
 ## Development workflow notes
 
