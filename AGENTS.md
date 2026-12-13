@@ -23,7 +23,7 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
 - `src/layouts/SiteLayout.astro`
   - Shared document shell (head metadata, SEO, fonts, router, header wiring, shared scripts slot).
 - `src/components/SiteHeader.astro`
-  - Global top navigation, tools dropdown, and social links.
+  - Global top navigation, tools dropdown, and social links. The Discord button links to `https://discord.gg/NfPyQrwVMQ`.
 - `src/components/ToolsDropdownCloseScript.astro`
   - Shared dropdown close behavior across routes/transitions.
 - `src/components/AuthControls.astro`
