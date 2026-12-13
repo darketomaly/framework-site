@@ -104,6 +104,33 @@ Compose shared layout with focused objects (background, scripts, feature compone
 | `npm run bp` | Run build, then preview |
 | `npm run astro -- --help` | Show Astro CLI help |
 
+## Notes iframe verification
+
+Companion `notes\tests\framework-host.e2e.ts` verifies the actual built `ToolEmbed` HTML/bundled script, rather than only a simplified host mock. It covers board/title/deep-link sync, legacy scope-hint stripping, focused saving/refresh, host popstate and denied shared-link -> in-place own Home. The fixture rewrites only the Notes origin and mocks host auth/Notes APIs; it does not verify production OAuth/cross-domain cookies or Railway networking. Stable iframe `performance.timeOrigin` and no additional Notes document request prove retention; history URL-change events are not reloads.
+
+From this repository, build and start a separately owned loopback server (background when using agent tools):
+
+```powershell
+npm.cmd run build
+if ($LASTEXITCODE -eq 0) {
+    $env:HOST = '127.0.0.1'
+    $env:PORT = '4388'
+    node 'dist\server\entry.mjs'
+}
+```
+
+After verifying readiness, from the Notes repository in another process:
+
+```powershell
+$env:NOTES_TEST_HOST_ORIGIN = 'http://127.0.0.1:4388'
+npm.cmd run build -- --mode test
+if ($LASTEXITCODE -eq 0) {
+    npm.cmd exec -- playwright test framework-host.e2e.ts --workers=1
+}
+```
+
+The variable also enables those two cases in the full Notes suite; without it they explicitly skip. Stop only the owned site helper when verification ends. 2F.3's site production build and both cases pass without a site runtime/dependency change. The site's runtime npm audit still reports **seven package findings (four moderate, three high)** across older Astro/CSS-selector, undici, Vite and Zod dependencies. These advisory entries are not verified application exploits; supported targeted remediation and renewed build/host checks remain production-readiness work, not an automatic forced downgrade. The companion `Live sync plan.md` owns the complete handoff; live transport is not started.
+
 ## Development workflow notes
 
 When starting the Astro dev server in agent tasks, use background mode:
