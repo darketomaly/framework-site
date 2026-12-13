@@ -107,6 +107,8 @@ Compose shared layout with focused objects (background, scripts, feature compone
 
 ## Notes iframe verification
 
+The companion Notes roadmap now plans mobile parity as phase 3 (`3A.1`-`3F.1`) before live implementation in phase 4. Host work will cover narrow/safe-area layouts, keyboard/viewport changes and actual mobile iframe/auth/clipboard behavior without reloads. These are future prompts, not a claim of completed mobile support; the existing URL-sync and Notes-only clipboard delegation contracts stay active.
+
 Companion `notes\tests\framework-host.e2e.ts` verifies the actual built `ToolEmbed` HTML/bundled script, rather than only a simplified host mock. It covers board/title/deep-link sync, legacy scope-hint stripping, focused saving/refresh, host popstate, copy-link feedback and denied shared-link -> in-place own Home. Native iframe policy assertions require clipboard write to be allowed and clipboard read to remain denied; a browser-only write mock avoids changing the shared machine's system clipboard. The fixture rewrites only the Notes origin and mocks host auth/Notes APIs; it does not verify production OAuth/cross-domain cookies or Railway networking. Stable iframe `performance.timeOrigin` and no additional Notes document request prove retention; history URL-change events are not reloads.
 
 From this repository, build and start a separately owned loopback server (background when using agent tools):
