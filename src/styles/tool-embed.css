@@ -74,6 +74,16 @@ body.notes-tool-page {
 	height: 100dvh;
 }
 
+body.notes-tool-page.notes-keyboard-viewport {
+	position: fixed;
+	top: var(--notes-visual-top);
+	left: 0;
+	width: 100%;
+	height: var(--notes-visual-height);
+}
+
+.notes-keyboard-short .site-header { display: none; }
+
 .notes-tool-page .site-header {
 	flex: 0 0 auto;
 	padding-top: max(1rem, env(safe-area-inset-top, 0px));

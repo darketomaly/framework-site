@@ -4,6 +4,7 @@ import BodyOverflowVisibilityScript from "../components/BodyOverflowVisibilitySc
 import SeoHead from "../components/SeoHead.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import ToolsDropdownCloseScript from "../components/ToolsDropdownCloseScript.astro";
+import NotesViewportScript from "../components/NotesViewportScript.astro";
 import "@fontsource/rajdhani/400.css";
 import "@fontsource/rajdhani/500.css";
 import "../styles/site-shared.css";
@@ -42,6 +43,7 @@ const { showBackLink = false, bodyClass = "", viewportFitCover = false, seo } = 
 	<slot />
 	<BodyOverflowVisibilityScript />
 	<ToolsDropdownCloseScript />
+	{viewportFitCover && <NotesViewportScript />}
 	<slot name="scripts" />
 </body>
 </html>

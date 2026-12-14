@@ -26,6 +26,8 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
   - Global top navigation, tools dropdown, and social links. The Discord button links to `https://discord.gg/NfPyQrwVMQ`.
 - `src/components/ToolsDropdownCloseScript.astro`
   - Shared dropdown close behavior across routes/transitions.
+- `src/components/NotesViewportScript.astro`
+  - Notes-only focused-iframe visual-viewport sizing/top offset and very-short-keyboard header presentation, with coalesced updates and page/route lifecycle cleanup. Leaves other tools, parent auth inputs and accessibility zoom unchanged.
 - `src/components/AuthControls.astro`
   - Global GitHub login/account-menu UI with modal auth trigger, session-aware header state, and explicit JSON POST-based logout submission compatible with HTTPS-terminating reverse proxies, rendered as a plain action (no side-effectful logout link navigation or external-link arrow treatment).
 - `src/components/ToolEmbed.astro`
@@ -46,7 +48,7 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
 - `src/styles/home.css`
   - Home-page specific visuals/layout.
 - `src/styles/tool-embed.css`
-  - Tool-page embed/splash styles; Notes-only flex viewport sizing from the actual header, safe areas and wrapped 44-pixel touch controls.
+  - Tool-page embed/splash styles; Notes-only flex viewport sizing from the actual header, safe areas, wrapped 44-pixel touch controls and reduced-keyboard fixed shell.
 - `src/lib/auth/config.ts`
   - Runtime auth/cookie/domain environment parsing and validation.
 - `src/lib/auth/domain.ts`
@@ -107,11 +109,11 @@ Compose shared layout with focused objects (background, scripts, feature compone
 
 ## Notes iframe verification
 
-The companion Notes roadmap has completed **3A.1 audit/planning, 3B.1 touch activation/camera and 3C.1 responsive chrome/actual host locally**. Notes has scoped native touch/camera ownership plus reachable responsive navigation, sharing/complete roster, functional actions and bounded feedback/popovers. `notes\Live sync plan.md` owns the parity matrix, browser policy, historical/current measurements and physical-device gaps; **3D.1-3F.1 and live phase 4 remain unstarted**. The user confirmed Notes LAN access through `npm run bph`, which does not prove authenticated iframe or native mobile clipboard/keyboard behavior.
+The companion Notes roadmap has completed **3A.1-3D.1 locally**, including native editing/keyboard UX while preserving working renaming. Notes has scoped touch/camera ownership, responsive chrome and composition-safe Done/Bold with temporary caret reveal excluded from canonical camera/preferences/geometry. `notes\Live sync plan.md` owns evidence and physical-device gaps; **3E.1/3F.1 and live phase 4 remain unstarted**. The user confirmed Notes LAN access through `npm run bph`, which does not prove authenticated iframe or native mobile clipboard/keyboard behavior.
 
-The historical audit's fixed `100dvh - 68px` sizing left **288 x 396** Notes pixels at **320 x 480**, or **448 x 236** in landscape, with overlapping Notes chrome. The two Notes routes now opt into `viewport-fit=cover` and a Notes-only `100dvh` flex body: the intrinsic, wrapping header consumes its actual height and `ToolEmbed` flexes into the remainder with `min-height:0` and safe-area padding. Header links remain available rather than hidden; narrow/short/coarse-pointer layouts give host controls 44 x 44 targets. Other tool layout/viewport behavior is unchanged. Native host/input scrolling and browser accessibility zoom cannot inherit Notes gesture suppression. No iframe reload, protocol, authentication or clipboard-policy change is introduced; board/title URL sync and Notes-only `clipboard-write 'src'` delegation remain active.
+The historical audit's fixed `100dvh - 68px` sizing left **288 x 396** Notes pixels at **320 x 480**, or **448 x 236** in landscape. Both Notes routes now use `viewport-fit=cover` and a Notes-only `100dvh` flex body: the actual wrapping header consumes its intrinsic height and `ToolEmbed` flexes into the safe-area remainder. Header links remain available in ordinary layouts; host touch controls are 44 x 44. When the Notes iframe is focused, viewport scale is approximately 1 and visual height is at least 80px below `innerHeight`, the scoped controller fits the same shell to the parent's visual height/top. Below 320px it temporarily hides the host header to retain editing space; closing the keyboard restores it. Pagehide/route transitions clear state/listeners, and pageshow reinitializes. Other tools and parent auth inputs are unaffected. Accessibility zoom remains native. No iframe reload, protocol, authentication or clipboard-policy change is introduced; board/title URL sync and Notes-only `clipboard-write 'src'` remain active.
 
-Companion `notes\tests\framework-host.e2e.ts` verifies actual built `ToolEmbed` HTML/script: two existing deep-link/Home/saving/clipboard cases and five 320/360/390/768/1024-width/rotation cases with six long ancestors. All host/Notes targets remain reachable, with retained camera/selection/scope/iframe identity and zero view-only PUTs/broadcasts. Notes' responsive suite additionally covers representative injected safe areas, native roster scrolling, actions, recovery, upload and Bold. Native iframe policy assertions require clipboard write and deny clipboard read; a browser-only write mock never changes the shared system clipboard. Host auth/Notes APIs are mocked, not production OAuth/cross-domain-cookie verification. Stable iframe `performance.timeOrigin` and no extra Notes document request prove retention; history URL changes are not reloads. Physical Safari/Android keyboard/file/clipboard and authenticated host sign-off remain 3D.1-3F.1.
+Companion `notes\tests\framework-host.e2e.ts` has nine actual-built-host cases: two deep-link/Home/saving/clipboard, five width/rotation and two Notes-route keyboard/Done/retention regressions. The keyboard cases demonstrated the old iframe ending at 840px under a 260px simulated viewport; the corrected shell ends within 261px, restores the header, saves once through Done and retains URL/timeOrigin without reload. Native iframe policy requires clipboard write and denies clipboard read; its write mock never changes the shared clipboard. Host auth/Notes APIs are mocked, not production OAuth/cookie evidence. Viewport simulation is not OS keyboard proof. Physical iOS/iPadOS Safari and Android keyboard/autocorrect/clipboard/file and authenticated host sign-off remain 3F.1.
 
 From this repository, build and start a separately owned loopback server (background when using agent tools):
 
@@ -130,11 +132,11 @@ After verifying readiness, from the Notes repository in another process:
 $env:NOTES_TEST_HOST_ORIGIN = 'http://127.0.0.1:4388'
 npm.cmd run build -- --mode test
 if ($LASTEXITCODE -eq 0) {
-    npm.cmd exec -- playwright test responsive-chrome.e2e.ts framework-host.e2e.ts --repeat-each=3 --workers=1
+    npm.cmd exec -- playwright test mobile-editing.e2e.ts responsive-chrome.e2e.ts framework-host.e2e.ts --workers=1
 }
 ```
 
-The variable enables all seven host cases; without it they explicitly skip. Stop only the owned helper before rebuilding or when verification ends; cached server modules must not refer to assets removed by an intervening build. Deploy/rebuild the site alongside Notes for responsive iframe sizing and Notes-only clipboard delegation. No new dependency/configuration is required. The historical runtime audit reported **seven findings (four moderate, three high)** across then-current Astro/CSS-selector, undici, Vite and Zod dependencies; those are historical advisory counts, not newly verified application exploits. Supported remediation and renewed checks remain production-readiness work, not an automatic forced downgrade. `Live sync plan.md` owns the handoff; live transport is not started.
+The variable enables all nine host cases; without it they explicitly skip. Stop only the owned helper before rebuilding or when verification ends; cached server modules must not refer to assets removed by an intervening build. Deploy/rebuild the site alongside Notes for responsive/keyboard iframe sizing and Notes-only clipboard delegation. No new dependency/configuration is required. The historical runtime audit reported **seven findings (four moderate, three high)** across then-current Astro/CSS-selector, undici, Vite and Zod dependencies; those are historical advisory counts, not newly verified application exploits. Supported remediation and renewed checks remain production-readiness work, not an automatic forced downgrade. `Live sync plan.md` owns the handoff; live transport is not started.
 
 ## Development workflow notes
 

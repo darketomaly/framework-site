@@ -1,0 +1,51 @@
+<script>
+	const KEYBOARD_HEIGHT_DIFFERENCE = 80;
+	const SHORT_KEYBOARD_HEIGHT = 320;
+	let cleanup: (() => void) | null = null;
+
+	const initializeNotesViewport = (): void => {
+		cleanup?.();
+		cleanup = null;
+		const body = document.body;
+		const viewport = window.visualViewport;
+		if (!body.classList.contains("notes-tool-page") || !viewport) return;
+		const events = new AbortController();
+		let frame: number | null = null;
+		const clear = (): void => {
+			body.classList.remove("notes-keyboard-viewport", "notes-keyboard-short");
+			body.style.removeProperty("--notes-visual-height");
+			body.style.removeProperty("--notes-visual-top");
+		};
+		const update = (): void => {
+			frame = null;
+			const focused = document.activeElement;
+			const keyboard = focused instanceof HTMLIFrameElement && focused.matches("[data-tool-frame]") &&
+				Math.abs(viewport.scale - 1) < 0.01 && innerHeight - viewport.height >= KEYBOARD_HEIGHT_DIFFERENCE;
+			if (!keyboard) { clear(); return; }
+			body.style.setProperty("--notes-visual-height", `${viewport.height}px`);
+			body.style.setProperty("--notes-visual-top", `${viewport.offsetTop}px`);
+			body.classList.add("notes-keyboard-viewport");
+			body.classList.toggle("notes-keyboard-short", viewport.height < SHORT_KEYBOARD_HEIGHT);
+		};
+		const schedule = (): void => {
+			if (frame === null) frame = requestAnimationFrame(update);
+		};
+		viewport.addEventListener("resize", schedule, { signal: events.signal });
+		viewport.addEventListener("scroll", schedule, { signal: events.signal });
+		window.addEventListener("resize", schedule, { signal: events.signal });
+		window.addEventListener("focus", schedule, { signal: events.signal });
+		window.addEventListener("blur", schedule, { signal: events.signal });
+		document.addEventListener("focusin", schedule, { signal: events.signal });
+		window.addEventListener("pagehide", clear, { signal: events.signal });
+		schedule();
+		cleanup = () => {
+			events.abort();
+			if (frame !== null) cancelAnimationFrame(frame);
+			clear();
+		};
+	};
+	initializeNotesViewport();
+	document.addEventListener("astro:page-load", initializeNotesViewport);
+	window.addEventListener("pageshow", initializeNotesViewport);
+	document.addEventListener("astro:before-swap", () => { cleanup?.(); cleanup = null; });
+</script>
