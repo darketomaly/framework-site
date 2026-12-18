@@ -1,3 +1,5 @@
+import { parseSessionVersion } from "./session-version.ts";
+
 const readRequiredEnv = (value: string | undefined, key: string): string => {
 	const normalized = value?.trim();
 	if (!normalized) {
@@ -45,7 +47,7 @@ const normalizeCookieDomain = (value: string): string => {
 };
 
 const resolveCookieDomain = (baseDomain: string): string | undefined => {
-	const configuredDomain = import.meta.env.AUTH_COOKIE_DOMAIN?.trim();
+	const configuredDomain = (process.env.AUTH_COOKIE_DOMAIN ?? import.meta.env?.AUTH_COOKIE_DOMAIN)?.trim();
 	if (configuredDomain) {
 		return normalizeCookieDomain(configuredDomain);
 	}
@@ -61,6 +63,7 @@ export interface CookieConfig {
 
 export interface SessionConfig extends CookieConfig {
 	sessionSecret: string
+	sessionVersion: number
 }
 
 export interface GithubOAuthConfig {
@@ -70,7 +73,7 @@ export interface GithubOAuthConfig {
 }
 
 export const getAuthBaseDomain = (): string => {
-	const baseDomain = import.meta.env.AUTH_BASE_DOMAIN?.trim().toLowerCase();
+	const baseDomain = (process.env.AUTH_BASE_DOMAIN ?? import.meta.env?.AUTH_BASE_DOMAIN)?.trim().toLowerCase();
 	if (!baseDomain) {
 		return "darketomaly.com";
 	}
@@ -83,12 +86,18 @@ export const getCookieConfig = (): CookieConfig => {
 	return {
 		baseDomain,
 		cookieDomain: resolveCookieDomain(baseDomain),
-		cookieSecure: parseBooleanEnv(import.meta.env.AUTH_COOKIE_SECURE, import.meta.env.PROD),
+		cookieSecure: parseBooleanEnv(
+			process.env.AUTH_COOKIE_SECURE ?? import.meta.env?.AUTH_COOKIE_SECURE,
+			import.meta.env?.PROD ?? process.env.NODE_ENV === "production",
+		),
 	};
 };
 
 export const getSessionConfig = (): SessionConfig => {
-	const sessionSecret = readRequiredEnv(import.meta.env.AUTH_SESSION_SECRET, "AUTH_SESSION_SECRET");
+	const sessionSecret = readRequiredEnv(
+		process.env.AUTH_SESSION_SECRET ?? import.meta.env?.AUTH_SESSION_SECRET,
+		"AUTH_SESSION_SECRET",
+	);
 	if (sessionSecret.length < 32) {
 		throw new Error("AUTH_SESSION_SECRET must be at least 32 characters.");
 	}
@@ -96,11 +105,21 @@ export const getSessionConfig = (): SessionConfig => {
 	return {
 		...getCookieConfig(),
 		sessionSecret,
+		sessionVersion: parseSessionVersion(process.env.AUTH_SESSION_VERSION ?? import.meta.env?.AUTH_SESSION_VERSION),
 	};
 };
 
 export const getGithubOAuthConfig = (): GithubOAuthConfig => ({
-	githubClientId: readRequiredEnv(import.meta.env.GITHUB_CLIENT_ID, "GITHUB_CLIENT_ID"),
-	githubClientSecret: readRequiredEnv(import.meta.env.GITHUB_CLIENT_SECRET, "GITHUB_CLIENT_SECRET"),
-	githubRedirectUri: import.meta.env.GITHUB_OAUTH_REDIRECT_URI?.trim() || undefined,
+	githubClientId: readRequiredEnv(process.env.GITHUB_CLIENT_ID ?? import.meta.env?.GITHUB_CLIENT_ID, "GITHUB_CLIENT_ID"),
+	githubClientSecret: readRequiredEnv(
+		process.env.GITHUB_CLIENT_SECRET ?? import.meta.env?.GITHUB_CLIENT_SECRET,
+		"GITHUB_CLIENT_SECRET",
+	),
+	githubRedirectUri: (process.env.GITHUB_OAUTH_REDIRECT_URI ?? import.meta.env?.GITHUB_OAUTH_REDIRECT_URI)?.trim() || undefined,
 });
+
+export const getAuthContactEndpointUrl = (): string => (
+	process.env.AUTH_CONTACTS_API_URL
+	?? import.meta.env?.AUTH_CONTACTS_API_URL
+	?? "https://api.darketomaly.com/v1/auth/contact"
+);

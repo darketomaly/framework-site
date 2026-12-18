@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
-import { getGithubOAuthConfig, getSessionConfig } from "../../../../lib/auth/config";
-import { exchangeGithubCodeForToken, fetchGithubUser } from "../../../../lib/auth/github";
+import { getAuthContactEndpointUrl, getGithubOAuthConfig, getSessionConfig } from "../../../../lib/auth/config.ts";
+import { exchangeGithubCodeForToken, fetchGithubUser } from "../../../../lib/auth/github.ts";
+import { syncNotificationContact } from "../../../../lib/auth/contact-sync.ts";
 import {
 	buildAuthCookieOptions,
 	buildExpiredAuthCookieOptions,
@@ -9,7 +10,7 @@ import {
 	readOAuthStateToken,
 	SESSION_COOKIE_NAME,
 	SESSION_TTL_SECONDS,
-} from "../../../../lib/auth/session";
+} from "../../../../lib/auth/session.ts";
 
 export const prerender = false;
 
@@ -27,7 +28,7 @@ export const GET: APIRoute = async ({ request, url, cookies, redirect }) => {
 			return new Response("Invalid GitHub OAuth callback request.", { status: 400 });
 		}
 
-		const oauthState = readOAuthStateToken(stateCookie, sessionConfig.sessionSecret);
+		const oauthState = readOAuthStateToken(stateCookie, sessionConfig.sessionSecret, sessionConfig.sessionVersion);
 		if (!oauthState || oauthState.state !== callbackState) {
 			cookies.set(OAUTH_STATE_COOKIE_NAME, "", buildExpiredAuthCookieOptions(sessionConfig));
 			return new Response("GitHub OAuth state validation failed.", { status: 400 });
@@ -42,8 +43,11 @@ export const GET: APIRoute = async ({ request, url, cookies, redirect }) => {
 			redirectUri,
 		);
 
-		const githubUser = await fetchGithubUser(accessToken);
-		const sessionToken = createSessionToken(githubUser, sessionConfig.sessionSecret);
+		const { user, notificationContact } = await fetchGithubUser(accessToken);
+		const sessionToken = createSessionToken(user, sessionConfig.sessionSecret, {
+			version: sessionConfig.sessionVersion,
+			notificationContact,
+		});
 
 		cookies.set(
 			SESSION_COOKIE_NAME,
@@ -51,6 +55,10 @@ export const GET: APIRoute = async ({ request, url, cookies, redirect }) => {
 			buildAuthCookieOptions(sessionConfig, SESSION_TTL_SECONDS),
 		);
 		cookies.set(OAUTH_STATE_COOKIE_NAME, "", buildExpiredAuthCookieOptions(sessionConfig));
+
+		if (notificationContact) {
+			await syncNotificationContact(getAuthContactEndpointUrl(), sessionToken, user.id);
+		}
 
 		return redirect(oauthState.returnTo, 302);
 	} catch (error) {

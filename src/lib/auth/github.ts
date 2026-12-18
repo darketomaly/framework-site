@@ -1,9 +1,9 @@
-import type { AuthUser } from "./session";
+import type { AuthUser, VerifiedNotificationContact } from "./session";
+import { fetchVerifiedGithubContact } from "./github-email.ts";
 
 const GITHUB_OAUTH_URL = "https://github.com/login/oauth/authorize";
 const GITHUB_OAUTH_TOKEN_URL = "https://github.com/login/oauth/access_token";
 const GITHUB_USER_URL = "https://api.github.com/user";
-const GITHUB_USER_EMAILS_URL = "https://api.github.com/user/emails";
 const USER_AGENT = "darketomaly-auth";
 
 interface AccessTokenResponse {
@@ -20,39 +20,12 @@ interface GithubUserResponse {
 	avatar_url?: string | null
 }
 
-interface GithubEmailEntry {
-	email?: string
-	primary?: boolean
-	verified?: boolean
-}
-
 const readJsonBody = async <T>(response: Response): Promise<T> => {
 	try {
 		return await response.json() as T;
 	} catch (error) {
 		throw new Error(`Failed to parse GitHub response JSON. ${(error as Error).message}`);
 	}
-};
-
-const fetchGithubEmails = async (accessToken: string): Promise<string | null> => {
-	const emailsResponse = await fetch(GITHUB_USER_EMAILS_URL, {
-		headers: {
-			Authorization: `Bearer ${accessToken}`,
-			Accept: "application/vnd.github+json",
-			"User-Agent": USER_AGENT,
-		},
-	});
-
-	if (!emailsResponse.ok) {
-		return null;
-	}
-
-	const emailEntries = await readJsonBody<GithubEmailEntry[]>(emailsResponse);
-	const primaryVerified = emailEntries.find((entry) => entry.primary && entry.verified && entry.email);
-	if (primaryVerified?.email) return primaryVerified.email;
-
-	const anyVerified = emailEntries.find((entry) => entry.verified && entry.email);
-	return anyVerified?.email ?? null;
 };
 
 export const buildGithubAuthorizeUrl = (clientId: string, redirectUri: string, state: string): string => {
@@ -98,7 +71,10 @@ export const exchangeGithubCodeForToken = async (
 	return tokenData.access_token;
 };
 
-export const fetchGithubUser = async (accessToken: string): Promise<AuthUser> => {
+export const fetchGithubUser = async (accessToken: string): Promise<{
+	user: AuthUser
+	notificationContact: VerifiedNotificationContact | null
+}> => {
 	const userResponse = await fetch(GITHUB_USER_URL, {
 		headers: {
 			Authorization: `Bearer ${accessToken}`,
@@ -117,13 +93,17 @@ export const fetchGithubUser = async (accessToken: string): Promise<AuthUser> =>
 	}
 
 	const profileEmail = typeof userData.email === "string" ? userData.email : null;
-	const email = profileEmail ?? await fetchGithubEmails(accessToken);
+	const notificationContact = await fetchVerifiedGithubContact(accessToken);
+	const email = notificationContact ? notificationContact.email : profileEmail;
 
 	return {
-		id: userData.id,
-		login: userData.login,
-		name: typeof userData.name === "string" ? userData.name : null,
-		email,
-		avatarUrl: typeof userData.avatar_url === "string" ? userData.avatar_url : null,
+		user: {
+			id: userData.id,
+			login: userData.login,
+			name: typeof userData.name === "string" ? userData.name : null,
+			email,
+			avatarUrl: typeof userData.avatar_url === "string" ? userData.avatar_url : null,
+		},
+		notificationContact,
 	};
 };

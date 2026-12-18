@@ -1,14 +1,14 @@
 import { randomBytes } from "node:crypto";
 import type { APIRoute } from "astro";
-import { getGithubOAuthConfig, getSessionConfig } from "../../../../lib/auth/config";
-import { resolveSafeReturnTo } from "../../../../lib/auth/domain";
-import { buildGithubAuthorizeUrl } from "../../../../lib/auth/github";
+import { getGithubOAuthConfig, getSessionConfig } from "../../../../lib/auth/config.ts";
+import { resolveSafeReturnTo } from "../../../../lib/auth/domain.ts";
+import { buildGithubAuthorizeUrl } from "../../../../lib/auth/github.ts";
 import {
 	buildAuthCookieOptions,
 	createOAuthStateToken,
 	OAUTH_STATE_COOKIE_NAME,
 	OAUTH_STATE_TTL_SECONDS,
-} from "../../../../lib/auth/session";
+} from "../../../../lib/auth/session.ts";
 
 export const prerender = false;
 
@@ -19,7 +19,7 @@ export const GET: APIRoute = async ({ request, url, cookies, redirect }) => {
 		const requestUrl = new URL(request.url);
 		const returnTo = resolveSafeReturnTo(url.searchParams.get("returnTo"), requestUrl, sessionConfig.baseDomain);
 		const state = randomBytes(24).toString("base64url");
-		const stateToken = createOAuthStateToken(state, returnTo, sessionConfig.sessionSecret);
+		const stateToken = createOAuthStateToken(state, returnTo, sessionConfig.sessionSecret, sessionConfig.sessionVersion);
 
 		cookies.set(
 			OAUTH_STATE_COOKIE_NAME,

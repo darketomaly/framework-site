@@ -1,5 +1,6 @@
 import type { CookieConfig } from "./config";
-import { createSignedToken, readSignedToken } from "./token";
+import { createSignedToken, readSignedToken } from "./token.ts";
+import { DEFAULT_SESSION_VERSION, hasCurrentSessionVersion } from "./session-version.ts";
 
 export const SESSION_COOKIE_NAME = "darketomaly_session";
 export const OAUTH_STATE_COOKIE_NAME = "darketomaly_oauth_state";
@@ -17,14 +18,27 @@ export interface AuthUser {
 interface SessionTokenPayload {
 	iat: number
 	exp: number
+	version?: number
 	user: AuthUser
+	notificationContact?: VerifiedNotificationContact
 }
 
 interface OAuthStateTokenPayload {
 	iat: number
 	exp: number
+	version?: number
 	state: string
 	returnTo: string
+}
+
+export interface VerifiedNotificationContact {
+	email: string | null
+	checkedAt: number
+}
+
+interface SessionTokenOptions {
+	version: number
+	notificationContact?: VerifiedNotificationContact | null
 }
 
 export const buildAuthCookieOptions = (config: CookieConfig, maxAge: number) => ({
@@ -41,12 +55,19 @@ export const buildExpiredAuthCookieOptions = (config: CookieConfig) => ({
 	expires: new Date(0),
 });
 
-export const createSessionToken = (user: AuthUser, sessionSecret: string, nowMs = Date.now()): string => {
+export const createSessionToken = (
+	user: AuthUser,
+	sessionSecret: string,
+	options: SessionTokenOptions = { version: DEFAULT_SESSION_VERSION },
+	nowMs = Date.now(),
+): string => {
 	const issuedAt = Math.floor(nowMs / 1000);
 	return createSignedToken<SessionTokenPayload>({
 		iat: issuedAt,
 		exp: issuedAt + SESSION_TTL_SECONDS,
+		version: options.version,
 		user,
+		...(options.notificationContact ? { notificationContact: options.notificationContact } : {}),
 	}, sessionSecret);
 };
 
@@ -63,9 +84,14 @@ const isAuthUser = (value: unknown): value is AuthUser => {
 	);
 };
 
-export const readSessionToken = (token: string, sessionSecret: string, nowMs = Date.now()): AuthUser | null => {
+export const readSessionToken = (
+	token: string,
+	sessionSecret: string,
+	requiredVersion = DEFAULT_SESSION_VERSION,
+	nowMs = Date.now(),
+): AuthUser | null => {
 	const payload = readSignedToken<SessionTokenPayload>(token, sessionSecret);
-	if (!payload || !isAuthUser(payload.user)) {
+	if (!payload || !isAuthUser(payload.user) || !hasCurrentSessionVersion(payload.version, requiredVersion)) {
 		return null;
 	}
 
@@ -81,12 +107,14 @@ export const createOAuthStateToken = (
 	state: string,
 	returnTo: string,
 	sessionSecret: string,
+	version = DEFAULT_SESSION_VERSION,
 	nowMs = Date.now(),
 ): string => {
 	const issuedAt = Math.floor(nowMs / 1000);
 	return createSignedToken<OAuthStateTokenPayload>({
 		iat: issuedAt,
 		exp: issuedAt + OAUTH_STATE_TTL_SECONDS,
+		version,
 		state,
 		returnTo,
 	}, sessionSecret);
@@ -107,10 +135,11 @@ const isOAuthStatePayload = (value: unknown): value is OAuthStateTokenPayload =>
 export const readOAuthStateToken = (
 	token: string,
 	sessionSecret: string,
+	requiredVersion = DEFAULT_SESSION_VERSION,
 	nowMs = Date.now(),
 ): OAuthStateTokenPayload | null => {
 	const payload = readSignedToken<OAuthStateTokenPayload>(token, sessionSecret);
-	if (!payload || !isOAuthStatePayload(payload)) {
+	if (!payload || !isOAuthStatePayload(payload) || !hasCurrentSessionVersion(payload.version, requiredVersion)) {
 		return null;
 	}
 

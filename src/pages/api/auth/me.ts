@@ -1,11 +1,11 @@
 import type { APIRoute } from "astro";
-import { getAuthBaseDomain, getSessionConfig } from "../../../lib/auth/config";
-import { appendCorsHeaders, getCorsOrigin } from "../../../lib/auth/domain";
+import { getAuthBaseDomain, getSessionConfig } from "../../../lib/auth/config.ts";
+import { appendCorsHeaders, getCorsOrigin } from "../../../lib/auth/domain.ts";
 import {
 	buildExpiredAuthCookieOptions,
 	readSessionToken,
 	SESSION_COOKIE_NAME,
-} from "../../../lib/auth/session";
+} from "../../../lib/auth/session.ts";
 
 export const prerender = false;
 
@@ -48,7 +48,7 @@ export const GET: APIRoute = async ({ request, cookies }) => {
 			return createAuthResponse({ authenticated: false }, 200, corsOrigin);
 		}
 
-		const user = readSessionToken(sessionToken, sessionConfig.sessionSecret);
+		const user = readSessionToken(sessionToken, sessionConfig.sessionSecret, sessionConfig.sessionVersion);
 		if (!user) {
 			cookies.set(SESSION_COOKIE_NAME, "", buildExpiredAuthCookieOptions(sessionConfig));
 			return createAuthResponse({ authenticated: false }, 200, corsOrigin);

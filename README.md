@@ -25,6 +25,10 @@ Optional environment variables:
 - `AUTH_COOKIE_DOMAIN` (defaults to `.AUTH_BASE_DOMAIN` except localhost)
 - `AUTH_COOKIE_SECURE` (`true`/`false`, defaults to `true` in production)
 - `AUTH_BASE_DOMAIN` (defaults to `darketomaly.com`)
+- `AUTH_SESSION_VERSION` (positive integer, defaults to `1`; must match `framework-backend`)
+- `AUTH_CONTACTS_API_URL` (defaults to `https://api.darketomaly.com/v1/auth/contact`; HTTPS, or HTTP on loopback for isolated development)
+
+Auth configuration reads the running Node process environment first, so changing the session version does not require baking a new number into the frontend bundle. Restart/redeploy the affected services to apply environment changes.
 
 Session API for sub-sites and iframe apps:
 
@@ -33,6 +37,20 @@ Session API for sub-sites and iframe apps:
 - `POST /api/auth/logout` with `credentials: "include"`, `Content-Type: application/json`, and body `{}` clears the shared session cookie.
 
 Logout uses an explicit JSON POST so Astro does not treat it as a cross-origin form submission when HTTPS terminates at a reverse proxy. Astro's origin checking remains enabled.
+
+### Verified notification contacts and session revocation
+
+GitHub sign-in already requests `read:user user:email`. Each successful sign-in now checks `/user/emails`, selecting the primary verified address or another verified address. A public profile email alone is not verification proof. The callback sends the new signed session's notification-contact claim to the backend once; regular `/api/auth/me` and backend `/v1/auth/session` probes do not write contacts.
+
+The backend owns durable `auth_user_contacts` storage by GitHub user ID. A successful lookup with no verified email clears an older saved address; a failed/denied/malformed lookup does not overwrite it. Contact lookup/synchronization has bounded deadlines and explicit error logging without email/token values; these failures do not prevent signing in. The backend endpoint uses only signed identity/contact claims, never client-supplied user IDs or addresses, and returns no address. Existing self-session email responses remain compatible; autocomplete/collaborator responses do not gain emails. OAuth tokens are not stored. No collaboration email is sent in this phase.
+
+Deploy the additive backend migration `20261218_auth_user_contacts.sql` and the backend endpoint before this site's callback changes. Initially retain `AUTH_SESSION_VERSION=1` on both services: existing cookies without a version are treated as version 1. Old cookies remain valid but cannot populate verified contacts.
+
+To require everyone to sign in again, **increase `AUTH_SESSION_VERSION` to the same new integer on both `framework-site` and `framework-backend`**, then restart/redeploy both. For the first revocation use `2`; use `3`, `4`, etc. for later revocations. No auth-secret rotation or Notes frontend variable is required. Only the exact configured version authenticates; old sessions fail on their next authenticated request/session refresh, and in-progress old-version OAuth state must restart. An OAuth sign-in requests the configured scopes again but cannot guarantee GitHub supplies an email.
+
+Coordinate the rollout: mismatched service versions reject each other's sessions. Ask users to save/download unsaved work before invalidating sessions; this does not add crash recovery for open Notes edits. Never lower/reuse a previous version, which could revive old cookies, or roll back to a build that ignores versions. This is global invalidation, not individual-device session management. No production revocation or migration is performed by adding this code.
+
+Run `npm run test:auth` for isolated Node tests of OAuth, contact synchronization and session versions; GitHub/backend calls are mocked. Node 22.12+ uses built-in TypeScript stripping and the Node test runner.
 
 ## Notes embed URL sync (`/tools/notes` and `/tools/note`)
 

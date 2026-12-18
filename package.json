@@ -11,6 +11,7 @@
     "start": "node ./dist/server/entry.mjs",
     "preview": "astro preview",
     "bp": "npm run build && npm run preview",
+    "test:auth": "node --experimental-strip-types --test tests/auth/*.test.ts",
     "astro": "astro"
   },
   "dependencies": {
@@ -21,5 +22,8 @@
   },
   "allowScripts": {
     "esbuild": true
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8"
   }
 }

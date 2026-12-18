@@ -50,13 +50,15 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
 - `src/styles/tool-embed.css`
   - Tool-page embed/splash styles; Notes-only flex viewport sizing from the actual header, safe areas, wrapped 44-pixel touch controls and reduced-keyboard fixed shell.
 - `src/lib/auth/config.ts`
-  - Runtime auth/cookie/domain environment parsing and validation.
+  - Runtime auth/cookie/domain, shared session-version and contact-endpoint environment parsing and validation; Node process values take precedence over build defaults.
 - `src/lib/auth/domain.ts`
   - Trusted-domain checks, return URL safety checks, and CORS origin handling.
 - `src/lib/auth/github.ts`
-  - GitHub OAuth exchange + GitHub user data fetch helpers.
+  - GitHub OAuth exchange + GitHub user data fetch helpers; verified-email resolution is separate in `github-email.ts`.
+- `src/lib/auth/github-email.ts` and `contact-sync.ts`
+  - Bounded verified `/user/emails` lookup and server-to-server synchronization of a signed notification-contact claim to backend-owned storage. Failed lookups do not clear saved contacts; confirmed absence may. Expected failures log without email/token values and do not prevent sign-in.
 - `src/lib/auth/session.ts`
-  - Signed token session/OAuth-state helpers and cookie option builders.
+  - Signed token session/OAuth-state helpers, notification-contact provenance and cookie option builders. `session-version.ts` owns strict shared version parsing; only the configured version authenticates.
 - `src/lib/auth/token.ts`
   - Shared HMAC signing and verification helpers for auth tokens.
 - `src/lib/notes-tool-seo.ts`
@@ -68,7 +70,7 @@ Build and maintain darketomaly.com as a modular Astro site that is easy to exten
 - `src/pages/api/auth/github/login.ts`
   - Starts GitHub OAuth and persists signed anti-CSRF state.
 - `src/pages/api/auth/github/callback.ts`
-  - Validates OAuth state, exchanges code, and creates the shared auth session cookie.
+  - Validates versioned OAuth state, exchanges code, creates the shared auth session cookie and synchronizes a verified notification contact once per sign-in, never per session probe.
 - `src/pages/api/auth/me.ts`
   - Returns current auth session data for main site and sub-sites (CORS + credentials).
 - `src/pages/api/auth/logout.ts`
@@ -106,6 +108,15 @@ Compose shared layout with focused objects (background, scripts, feature compone
 | `npm run preview` | Preview latest build |
 | `npm run bp` | Run build, then preview |
 | `npm run astro -- --help` | Show Astro CLI help |
+| `npm run test:auth` | Run isolated native Node OAuth/contact/session-version regressions |
+
+## Auth notification contacts and session versions
+
+`AUTH_SESSION_VERSION` defaults to 1 and must match the backend. Unversioned legacy cookies are version 1, but their optional profile email is not contact-verification proof. Increase the number on both services to force global reauthentication without rotating `AUTH_SESSION_SECRET`; never lower/reuse a number or roll back to an unversioned verifier. Existing pages observe revocation on their next authenticated request/session refresh; warn users to save/download unsaved Notes edits before a deliberate bump. Old-version OAuth state must restart. This is not per-device revocation, and no production session is revoked by this source change.
+
+OAuth always requests the existing `read:user user:email` scopes and verifies notification addresses through `/user/emails`, not public profile data. The signed, HttpOnly session carries a separate optional notification-contact observation; the backend accepts that signed claim at `POST /v1/auth/contact` and persists by GitHub user ID. A current self-session may still expose its own existing email field; autocomplete and collaborator rosters never gain address fields. There is no OAuth-token storage, email sending, acceptance flow, or per-probe database write.
+
+Apply the backend's additive `20261218_auth_user_contacts.sql` migration and deploy its endpoint first, then deploy this site's callback with matching versions. `AUTH_CONTACTS_API_URL` defaults to the owned HTTPS API and permits HTTP only on loopback; redirects are not followed. Confirmed no-verified-email lookup can clear an older address, while denied/transient/malformed lookup or contact-storage failure logs explicitly and preserves successful sign-in. Backend writes reject older observations, so a replayed older session cannot restore a stale address. Tests live in `tests\auth`, use native Node TypeScript stripping and mock all external calls.
 
 ## Notes iframe verification
 
